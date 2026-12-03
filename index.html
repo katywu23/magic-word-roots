@@ -1,0 +1,1690 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>字根字首魔法學院｜小六＆國二互動背單字</title>
+  <meta name="description" content="免費開源的字根字首互動背單字工具！支援三色詞素拆解、神隊友舊字帶新字、KK音標、雙語速英文發音、零挫折小測驗與 CSV 自訂字庫。" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="字根字首魔法學院｜小六＆國二互動背單字" />
+  <meta property="og:description" content="用「三色詞素拆解」與「神隊友記憶法」輕鬆記住英文單字！打開瀏覽器即可在電腦與平板免費使用。" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Nunito:wght@600;700;800;900&display=swap');
+
+    body {
+      font-family: 'Noto Sans TC', 'Microsoft JhengHei', sans-serif;
+      background-color: #F8FAFC;
+      color: #1E293B;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .font-en {
+      font-family: 'Nunito', 'Segoe UI', system-ui, sans-serif;
+    }
+
+    /* 詞素色塊互動動畫 */
+    .morpheme-chip {
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+    .morpheme-chip:active {
+      transform: scale(0.96);
+    }
+    .morpheme-chip.selected {
+      ring: 4px;
+      transform: translateY(-2px);
+      box-shadow: 0 8px 18px -4px rgba(15, 23, 42, 0.25);
+    }
+
+    /* 平滑展開氣泡 */
+    @keyframes popIn {
+      from { opacity: 0; transform: translateY(-6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-pop {
+      animation: popIn 0.2s ease-out forwards;
+    }
+
+    /* 隱藏捲軸但保留滑動功能（平板橫向週次列） */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- 頂部導覽列 -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <!-- Logo 與標題 -->
+      <div class="flex items-center gap-3">
+        <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-blue-600 to-purple-600 flex items-center justify-center text-white text-2xl shadow-md">
+          🪄
+        </div>
+        <div>
+          <h1 class="text-xl sm:text-2xl font-black text-slate-800 tracking-tight">字根字首魔法學院</h1>
+          <p class="text-sm text-slate-500 font-medium">三色拆解 × 神隊友記憶法</p>
+        </div>
+      </div>
+
+      <!-- 年級切換 + 語速 + 家長區 -->
+      <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+        <!-- 年級一鍵切換 -->
+        <div class="inline-flex rounded-2xl bg-slate-100 p-1.5 border border-slate-200" role="group" aria-label="選擇學習年級">
+          <button id="btn-grade-G6" onclick="setGrade('G6')"
+            class="px-4 py-2.5 rounded-xl text-base font-bold transition-all min-h-[46px] flex items-center gap-1.5">
+            <span>🌱</span><span>小六基礎班</span>
+          </button>
+          <button id="btn-grade-G8" onclick="setGrade('G8')"
+            class="px-4 py-2.5 rounded-xl text-base font-bold transition-all min-h-[46px] flex items-center gap-1.5">
+            <span>🚀</span><span>國二會考班</span>
+          </button>
+        </div>
+
+        <!-- 語速切換 -->
+        <button id="btn-speed" onclick="toggleSpeed()"
+          class="px-4 py-2.5 rounded-2xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 font-bold text-base min-h-[48px] flex items-center gap-1.5 transition-colors"
+          title="切換英文朗讀速度">
+          <span id="speed-icon">🔊</span>
+          <span id="speed-label">正常語速</span>
+        </button>
+
+        <!-- 家長字庫區 -->
+        <button onclick="openParentModal()"
+          class="px-4 py-2.5 rounded-2xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-base min-h-[48px] flex items-center gap-1.5 transition-colors">
+          <span>👨‍👩‍👧</span>
+          <span>家長字庫區</span>
+        </button>
+
+        <!-- 分享連結 -->
+        <button id="btn-share" onclick="shareApp()"
+          class="px-4 py-2.5 rounded-2xl bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 font-bold text-base min-h-[48px] flex items-center gap-1.5 transition-colors"
+          title="分享給其他家長或同學">
+          <span>🔗</span>
+          <span id="share-label">分享</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- 三色圖例提示列 -->
+    <div class="bg-slate-50 border-t border-slate-200/80 py-2 px-4">
+      <div class="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-2 text-sm sm:text-base">
+        <div class="flex flex-wrap items-center gap-3 sm:gap-5">
+          <span class="font-bold text-slate-600">魔法拼圖顏色：</span>
+          <span class="inline-flex items-center gap-1.5 font-bold text-slate-700">
+            <span class="w-4 h-4 rounded bg-slate-700 inline-block"></span>字首 (方向/否定)
+          </span>
+          <span class="inline-flex items-center gap-1.5 font-bold text-blue-700">
+            <span class="w-4 h-4 rounded bg-blue-600 inline-block"></span>字根 (核心意思)
+          </span>
+          <span class="inline-flex items-center gap-1.5 font-bold text-purple-700">
+            <span class="w-4 h-4 rounded bg-purple-600 inline-block"></span>字尾 (詞性變化)
+          </span>
+        </div>
+        <div id="overall-progress-badge" class="font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-3 py-1 rounded-full text-sm">
+          已完成：0 / 10 個字根
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- 主內容區 -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+    <!-- 左側（手機/平板為上方）：每週字根地圖 -->
+    <aside class="lg:col-span-4 space-y-4">
+      <div class="bg-white rounded-3xl border border-slate-200 p-5 shadow-sm">
+        <div class="flex items-center justify-between mb-4">
+          <h2 class="text-xl font-black text-slate-800 flex items-center gap-2">
+            <span>🗺️</span><span>每週字根地圖</span>
+          </h2>
+          <span class="text-sm font-bold text-slate-500">每週 2 組字根</span>
+        </div>
+
+        <div id="root-nav-list" class="space-y-4 max-h-[65vh] lg:max-h-[72vh] overflow-y-auto pr-1">
+          <!-- JS 動態生成週次與字根按鈕 -->
+        </div>
+      </div>
+    </aside>
+
+    <!-- 右側：字根學習主舞台 -->
+    <section class="lg:col-span-8 space-y-6">
+      <!-- 字根主題橫幅 -->
+      <div id="root-hero" class="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-sm">
+        <!-- JS 動態生成 -->
+      </div>
+
+      <!-- 模式切換分頁：學習單字卡 vs 過關小測驗 -->
+      <div class="flex gap-3">
+        <button id="tab-learn" onclick="setMode('learn')"
+          class="flex-1 py-4 px-5 rounded-2xl font-black text-lg sm:text-xl transition-all border-2 flex items-center justify-center gap-2 min-h-[58px]">
+          <span>📖</span><span>魔法單字卡</span>
+        </button>
+        <button id="tab-quiz" onclick="setMode('quiz')"
+          class="flex-1 py-4 px-5 rounded-2xl font-black text-lg sm:text-xl transition-all border-2 flex items-center justify-center gap-2 min-h-[58px]">
+          <span>🎮</span><span>過關小測驗</span>
+          <span id="quiz-done-pill" class="hidden text-sm bg-emerald-100 text-emerald-800 px-2.5 py-0.5 rounded-full">已過關</span>
+        </button>
+      </div>
+
+      <!-- 學習單字卡區 -->
+      <div id="learn-section" class="space-y-5">
+        <!-- JS 動態生成單字卡 -->
+      </div>
+
+      <!-- 過關小測驗區 -->
+      <div id="quiz-section" class="hidden space-y-5">
+        <!-- JS 動態生成測驗題 -->
+      </div>
+    </section>
+  </main>
+
+  <!-- 家長字庫區 Modal -->
+  <div id="parent-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-2xl w-full max-h-[90vh] overflow-y-auto shadow-2xl border border-slate-200 p-6 sm:p-8 space-y-6">
+      <div class="flex items-center justify-between border-b border-slate-200 pb-4">
+        <div>
+          <h2 class="text-2xl font-black text-slate-800">👨‍👩‍👧 家長字庫管理區</h2>
+          <p class="text-base text-slate-500 mt-1">用 Excel 編輯 CSV 範本，就能隨時幫孩子擴充新字根！</p>
+        </div>
+        <button onclick="closeParentModal()"
+          class="w-11 h-11 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-black text-xl flex items-center justify-center">
+          ✕
+        </button>
+      </div>
+
+      <!-- 步驟一：下載範本 -->
+      <div class="bg-blue-50/80 border border-blue-200 rounded-2xl p-5 space-y-3">
+        <h3 class="text-lg font-black text-blue-900">步驟 1：下載標準 Excel / CSV 範本</h3>
+        <p class="text-base text-blue-800 leading-relaxed">
+          範本已內建 UTF-8 BOM 編碼，使用 Excel 直接開啟不會亂碼。您可以依照欄位填入「週次、字根、單字、KK音標、三色拆解與記憶口訣」。
+        </p>
+        <div class="flex flex-wrap gap-3 pt-1">
+          <button onclick="downloadCsvTemplate(false)"
+            class="px-5 py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-base shadow-sm min-h-[48px]">
+            📥 下載空白填寫範本 (.csv)
+          </button>
+          <button onclick="downloadCsvTemplate(true)"
+            class="px-5 py-3 rounded-xl bg-white hover:bg-blue-100 text-blue-800 border border-blue-300 font-bold text-base min-h-[48px]">
+            📤 匯出目前全部字庫 (.csv)
+          </button>
+        </div>
+      </div>
+
+      <!-- 步驟二：匯入 CSV -->
+      <div class="bg-emerald-50/80 border border-emerald-200 rounded-2xl p-5 space-y-4">
+        <h3 class="text-lg font-black text-emerald-900">步驟 2：匯入編輯好的 CSV 檔案</h3>
+        <div class="flex flex-wrap items-center gap-4 text-base text-emerald-900">
+          <label class="inline-flex items-center gap-2 cursor-pointer font-bold">
+            <input type="radio" name="import-mode" value="merge" checked class="w-5 h-5 accent-emerald-600" />
+            <span>合併新增到現有字庫（推薦）</span>
+          </label>
+          <label class="inline-flex items-center gap-2 cursor-pointer font-bold">
+            <input type="radio" name="import-mode" value="replace" class="w-5 h-5 accent-emerald-600" />
+            <span>取代現有全部字庫</span>
+          </label>
+        </div>
+        <div>
+          <label class="block w-full cursor-pointer border-2 border-dashed border-emerald-400 hover:border-emerald-600 bg-white rounded-2xl p-6 text-center transition-colors">
+            <span class="text-3xl block mb-2">📂</span>
+            <span class="text-lg font-bold text-emerald-800 block">點擊這裡選擇您的 .csv 檔案</span>
+            <span class="text-sm text-slate-500 block mt-1">匯入後會自動儲存在這台裝置的瀏覽器中</span>
+            <input type="file" id="csv-file-input" accept=".csv,text/csv" class="hidden" onchange="handleCsvUpload(event)" />
+          </label>
+        </div>
+        <div id="import-status" class="hidden rounded-xl p-4 text-base font-bold"></div>
+      </div>
+
+      <!-- 重設與進度管理 -->
+      <div class="bg-slate-50 border border-slate-200 rounded-2xl p-5 flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h3 class="text-lg font-bold text-slate-800">恢復預設字庫 / 清除紀錄</h3>
+          <p class="text-sm text-slate-500">若匯入資料有誤，可隨時恢復成系統內建的 10 組核心字根。</p>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button onclick="resetDefaultWords()"
+            class="px-4 py-2.5 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 font-bold text-sm min-h-[44px]">
+            🔄 恢復內建字庫
+          </button>
+          <button onclick="resetProgress()"
+            class="px-4 py-2.5 rounded-xl bg-white hover:bg-rose-50 text-rose-700 border border-rose-200 font-bold text-sm min-h-[44px]">
+            🧹 清除測驗進度
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 頁尾 -->
+  <footer class="bg-white border-t border-slate-200 py-4 px-6 text-center text-sm text-slate-500 mt-10">
+    字根字首魔法學院 · 離線單檔版 · 採用瀏覽器內建語音 (Web Speech API) 與本機儲存 (localStorage)
+  </footer>
+
+  <script>
+    // =========================================================================
+    // 1. 內建核心字庫（5 週 × 2 字根 = 10 組高頻字根，涵蓋小六神隊友與國二會考字）
+    // =========================================================================
+    const DEFAULT_WORDS = [
+      // --- 第 1 週：aud/audi (聽) ---
+      {
+        id: 'w1-aud-1', week: 1, rootKey: 'aud / audi', rootMeaning: '聽',
+        hook: '🚗 生活鉤子：奧迪汽車「Audi」的字根就是 aud（聽）！想像車子安靜又好聽的引擎聲。',
+        word: 'audio', kk: '/ˈɔdɪˌo/', pos: 'n. / adj.', meaning: '音訊、聲音的',
+        grade: 'G6', isTeammate: true,
+        prefix: '', prefixMeaning: '',
+        rootPart: 'audi', rootPartMeaning: '聽',
+        suffix: 'o', suffixMeaning: '名詞／形容詞字尾（表「與…有關的事物」）',
+        formula: '「audi (聽)」＋「o (事物)」→ 用來聽的東西 → 音訊、聲音的',
+        example: 'Please turn up the audio so everyone can hear.',
+        exampleZh: '請把聲音調大一點，讓大家都聽得到。'
+      },
+      {
+        id: 'w1-aud-2', week: 1, rootKey: 'aud / audi', rootMeaning: '聽',
+        hook: '🚗 生活鉤子：奧迪汽車「Audi」的字根就是 aud（聽）！想像車子安靜又好聽的引擎聲。',
+        word: 'audience', kk: '/ˈɔdɪəns/', pos: 'n.', meaning: '聽眾、觀眾',
+        grade: 'G6', isTeammate: true,
+        prefix: '', prefixMeaning: '',
+        rootPart: 'audi', rootPartMeaning: '聽',
+        suffix: 'ence', suffixMeaning: '名詞字尾（表「人或集合」）',
+        formula: '「audi (聽)」＋「ence (一群人)」→ 坐在台下聽的人 → 聽眾、觀眾',
+        example: 'The audience clapped loudly after the show.',
+        exampleZh: '表演結束後，觀眾大聲鼓掌。'
+      },
+      {
+        id: 'w1-aud-3', week: 1, rootKey: 'aud / audi', rootMeaning: '聽',
+        hook: '🚗 生活鉤子：奧迪汽車「Audi」的字根就是 aud（聽）！想像車子安靜又好聽的引擎聲。',
+        word: 'auditory', kk: '/ˈɔdəˌtɔrɪ/', pos: 'adj.', meaning: '聽覺的',
+        grade: 'G8', isTeammate: false,
+        prefix: '', prefixMeaning: '',
+        rootPart: 'audit', rootPartMeaning: '聽',
+        suffix: 'ory', suffixMeaning: '形容詞字尾（表「…的」）',
+        formula: '「audit (聽)」＋「ory (…的)」→ 和聽有關的 → 聽覺的',
+        example: 'Some students are auditory learners.',
+        exampleZh: '有些學生是透過聽覺來學習的。'
+      },
+      {
+        id: 'w1-aud-4', week: 1, rootKey: 'aud / audi', rootMeaning: '聽',
+        hook: '🚗 生活鉤子：奧迪汽車「Audi」的字根就是 aud（聽）！想像車子安靜又好聽的引擎聲。',
+        word: 'inaudible', kk: '/ɪnˈɔdəbəl/', pos: 'adj.', meaning: '聽不見的',
+        grade: 'G8', isTeammate: false,
+        prefix: 'in', prefixMeaning: '不、無（否定）',
+        rootPart: 'aud', rootPartMeaning: '聽',
+        suffix: 'ible', suffixMeaning: '形容詞字尾（表「可以…的」）',
+        formula: '「in (不)」＋「aud (聽)」＋「ible (可以)」→ 不可以聽到的 → 聽不見的',
+        example: 'His voice was almost inaudible in the noisy room.',
+        exampleZh: '在吵雜的房間裡，他的聲音幾乎聽不見。'
+      },
+
+      // --- 第 1 週：vis/vid (看) ---
+      {
+        id: 'w1-vis-1', week: 1, rootKey: 'vis / vid', rootMeaning: '看',
+        hook: '👀 神隊友記憶：拜訪朋友「visit」，其實就是「去看看他」！所以 vis / vid 就是「看」。',
+        word: 'visit', kk: '/ˈvɪzɪt/', pos: 'v. / n.', meaning: '拜訪、參觀',
+        grade: 'G6', isTeammate: true,
+        prefix: '', prefixMeaning: '',
+        rootPart: 'vis', rootPartMeaning: '看',
+        suffix: 'it', suffixMeaning: '走（去到某處）',
+        formula: '「vis (看)」＋「it (走去)」→ 走過去看看 → 拜訪、參觀',
+        example: 'We will visit our grandparents this Sunday.',
+        exampleZh: '這個星期天我們要去拜訪爺爺奶奶。'
+      },
+      {
+        id: 'w1-vis-2', week: 1, rootKey: 'vis / vid', rootMeaning: '看',
+        hook: '👀 神隊友記憶：拜訪朋友「visit」，其實就是「去看看他」！所以 vis / vid 就是「看」。',
+        word: 'video', kk: '/ˈvɪdɪˌo/', pos: 'n.', meaning: '影片、錄影',
+        grade: 'G6', isTeammate: true,
+        prefix: '', prefixMeaning: '',
+        rootPart: 'vid', rootPartMeaning: '看',
+        suffix: 'eo', suffixMeaning: '名詞字尾（表「影像事物」）',
+        formula: '「vid (看)」＋「eo (事物)」→ 用眼睛看的畫面 → 影片',
+        example: 'I watched a funny cat video yesterday.',
+        exampleZh: '我昨天看了一部好笑的貓咪影片。'
+      },
+      {
+        id: 'w1-vis-3', week: 1, rootKey: 'vis / vid', rootMeaning: '看',
+        hook: '👀 神隊友記憶：拜訪朋友「visit」，其實就是「去看看他」！所以 vis / vid 就是「看」。',
+        word: 'visible', kk: '/ˈvɪzəbəl/', pos: 'adj.', meaning: '看得見的、明顯的',
+        grade: 'G8', isTeammate: false,
+        prefix: '', prefixMeaning: '',
+        rootPart: 'vis', rootPartMeaning: '看',
+        suffix: 'ible', suffixMeaning: '形容詞字尾（表「可以…的」）',
+        formula: '「vis (看)」＋「ible (可以…的)」→ 可以被看到的 → 看得見的',
+        example: 'The stars are clearly visible tonight.',
+        exampleZh: '今晚的星星清楚可見。'
+      },
+      {
+        id: 'w1-vis-4', week: 1, rootKey: 'vis / vid', rootMeaning: '看',
+        hook: '👀 神隊友記憶：拜訪朋友「visit」，其實就是「去看看他」！所以 vis / vid 就是「看」。',
+        word: 'television', kk: '/ˈtɛləˌvɪʒən/', pos: 'n.', meaning: '電視',
+        grade: 'G6', isTeammate: true,
+        prefix: 'tele', prefixMeaning: '遠距離的',
+        rootPart: 'vis', rootPartMeaning: '看',
+        suffix: 'ion', suffixMeaning: '名詞字尾',
+        formula: '「tele (遠距離)」＋「vis (看)」＋「ion」→ 看到遠方的畫面 → 電視',
+        example: 'Do not watch television for too long.',
+        exampleZh: '不要看電視看太久。'
+      },
+      {
+        id: 'w1-vis-5', week: 1, rootKey: 'vis / vid', rootMeaning: '看',
+        hook: '👀 神隊友記憶：拜訪朋友「visit」，其實就是「去看看他」！所以 vis / vid 就是「看」。',
+        word: 'supervise', kk: '/ˈsupɚˌvaɪz/', pos: 'v.', meaning: '監督、指導',
+        grade: 'G8', isTeammate: false,
+        prefix: 'super', prefixMeaning: '在上方、超越',
+        rootPart: 'vis', rootPartMeaning: '看',
+        suffix: 'e', suffixMeaning: '動詞字尾',
+        formula: '「super (在上方)」＋「vis (看)」→ 站在高處看著大家做 → 監督',
+        example: 'A lifeguard supervises the swimming pool.',
+        exampleZh: '救生員在游泳池旁監督安全。'
+      },
+
+      // --- 第 2 週：port (拿、運) ---
+      {
+        id: 'w2-port-1', week: 2, rootKey: 'port', rootMeaning: '拿、運',
+        hook: '✈️ 生活鉤子：機場叫「airport」，air 是空氣/天空，port 是運送，就是「從天空運送旅客的地方」！',
+        word: 'airport', kk: '/ˈɛrˌpɔrt/', pos: 'n.', meaning: '機場',
+        grade: 'G6', isTeammate: true,
+        prefix: 'air', prefixMeaning: '空中、空氣',
+        rootPart: 'port', rootPartMeaning: '拿、運（港口）',
+        suffix: '', suffixMeaning: '',
+        formula: '「air (空中)」＋「port (運送)」→ 空中運輸的港口 → 機場',
+        example: 'We arrived at the airport two hours early.',
+        exampleZh: '我們提早兩小時抵達機場。'
+      },
+      {
+        id: 'w2-port-2', week: 2, rootKey: 'port', rootMeaning: '拿、運',
+        hook: '✈️ 生活鉤子：機場叫「airport」，air 是空氣/天空，port 是運送，就是「從天空運送旅客的地方」！',
+        word: 'report', kk: '/rɪˈpɔrt/', pos: 'v. / n.', meaning: '報告、報導',
+        grade: 'G6', isTeammate: true,
+        prefix: 're', prefixMeaning: '回、向後',
+        rootPart: 'port', rootPartMeaning: '拿、運',
+        suffix: '', suffixMeaning: '',
+        formula: '「re (帶回)」＋「port (拿)」→ 把消息拿回來講 → 報告',
+        example: 'You need to finish your science report today.',
+        exampleZh: '你今天需要完成你的自然報告。'
+      },
+      {
+        id: 'w2-port-3', week: 2, rootKey: 'port', rootMeaning: '拿、運',
+        hook: '✈️ 生活鉤子：機場叫「airport」，air 是空氣/天空，port 是運送，就是「從天空運送旅客的地方」！',
+        word: 'import', kk: '/ɪmˈpɔrt/', pos: 'v. / n.', meaning: '進口、輸入',
+        grade: 'G8', isTeammate: false,
+        prefix: 'im', prefixMeaning: '向內、進入（in 的變化）',
+        rootPart: 'port', rootPartMeaning: '運',
+        suffix: '', suffixMeaning: '',
+        formula: '「im (往內)」＋「port (運)」→ 把東西運進國內 → 進口',
+        example: 'Taiwan imports a lot of wheat from other countries.',
+        exampleZh: '台灣從其他國家進口許多小麥。'
+      },
+      {
+        id: 'w2-port-4', week: 2, rootKey: 'port', rootMeaning: '拿、運',
+        hook: '✈️ 生活鉤子：機場叫「airport」，air 是空氣/天空，port 是運送，就是「從天空運送旅客的地方」！',
+        word: 'export', kk: '/ɛkˈspɔrt/', pos: 'v. / n.', meaning: '出口、輸出',
+        grade: 'G8', isTeammate: false,
+        prefix: 'ex', prefixMeaning: '向外、出去',
+        rootPart: 'port', rootPartMeaning: '運',
+        suffix: '', suffixMeaning: '',
+        formula: '「ex (往外)」＋「port (運)」→ 把東西運出國外 → 出口',
+        example: 'This company exports bicycles to Europe.',
+        exampleZh: '這家公司出口腳踏車到歐洲。'
+      },
+      {
+        id: 'w2-port-5', week: 2, rootKey: 'port', rootMeaning: '拿、運',
+        hook: '✈️ 生活鉤子：機場叫「airport」，air 是空氣/天空，port 是運送，就是「從天空運送旅客的地方」！',
+        word: 'portable', kk: '/ˈpɔrtəbəl/', pos: 'adj.', meaning: '可攜帶的、輕便的',
+        grade: 'G8', isTeammate: false,
+        prefix: '', prefixMeaning: '',
+        rootPart: 'port', rootPartMeaning: '拿、運',
+        suffix: 'able', suffixMeaning: '形容詞字尾（表「可以…的」）',
+        formula: '「port (拿)」＋「able (可以…的)」→ 可以拿著走的 → 可攜帶的',
+        example: 'I bought a portable speaker for our picnic.',
+        exampleZh: '我買了一個可攜式喇叭帶去野餐。'
+      },
+
+      // --- 第 2 週：dict (說) ---
+      {
+        id: 'w2-dict-1', week: 2, rootKey: 'dict', rootMeaning: '說',
+        hook: '📖 神隊友記憶：字典「dictionary」就是教你怎麼「說」每個字的書！所以 dict 就是「說」。',
+        word: 'dictionary', kk: '/ˈdɪkʃənˌɛrɪ/', pos: 'n.', meaning: '字典',
+        grade: 'G6', isTeammate: true,
+        prefix: '', prefixMeaning: '',
+        rootPart: 'dict', rootPartMeaning: '說、詞語',
+        suffix: 'ionary', suffixMeaning: '名詞字尾（表「…的書或集合」）',
+        formula: '「dict (詞語/說)」＋「ionary (書)」→ 收集所有字詞怎麼說的書 → 字典',
+        example: 'Look up the new word in your dictionary.',
+        exampleZh: '在你的字典裡查一下這個新單字。'
+      },
+      {
+        id: 'w2-dict-2', week: 2, rootKey: 'dict', rootMeaning: '說',
+        hook: '📖 神隊友記憶：字典「dictionary」就是教你怎麼「說」每個字的書！所以 dict 就是「說」。',
+        word: 'predict', kk: '/prɪˈdɪkt/', pos: 'v.', meaning: '預測、預言',
+        grade: 'G8', isTeammate: false,
+        prefix: 'pre', prefixMeaning: '在…之前、預先',
+        rootPart: 'dict', rootPartMeaning: '說',
+        suffix: '', suffixMeaning: '',
+        formula: '「pre (提前)」＋「dict (說)」→ 事情還沒發生就提前說出來 → 預測',
+        example: 'No one can predict the weather perfectly.',
+        exampleZh: '沒有人能百分之百準確預測天氣。'
+      },
+      {
+        id: 'w2-dict-3', week: 2, rootKey: 'dict', rootMeaning: '說',
+        hook: '📖 神隊友記憶：字典「dictionary」就是教你怎麼「說」每個字的書！所以 dict 就是「說」。',
+        word: 'predictable', kk: '/prɪˈdɪktəbəl/', pos: 'adj.', meaning: '可預測的',
+        grade: 'G8', isTeammate: false,
+        prefix: 'pre', prefixMeaning: '在…之前',
+        rootPart: 'dict', rootPartMeaning: '說',
+        suffix: 'able', suffixMeaning: '形容詞字尾（表「可以…的」）',
+        formula: '「pre (提前)」＋「dict (說)」＋「able (可以)」→ 可以提前說中的 → 可預測的',
+        example: 'The ending of the movie was very predictable.',
+        exampleZh: '這部電影的結局非常容易預測。'
+      },
+      {
+        id: 'w2-dict-4', week: 2, rootKey: 'dict', rootMeaning: '說',
+        hook: '📖 神隊友記憶：字典「dictionary」就是教你怎麼「說」每個字的書！所以 dict 就是「說」。',
+        word: 'dictate', kk: '/ˈdɪktet/', pos: 'v.', meaning: '口述、聽寫；命令',
+        grade: 'G8', isTeammate: false,
+        prefix: '', prefixMeaning: '',
+        rootPart: 'dict', rootPartMeaning: '說',
+        suffix: 'ate', suffixMeaning: '動詞字尾（表「做某動作」）',
+        formula: '「dict (說)」＋「ate (做)」→ 嘴巴說出來讓別人寫 → 口述、聽寫',
+        example: 'The teacher dictated ten words to the class.',
+        exampleZh: '老師向全班口述聽寫了十個單字。'
+      },
+
+      // --- 第 3 週：scrib/script (寫) ---
+      {
+        id: 'w3-scrib-1', week: 3, rootKey: 'scrib / script', rootMeaning: '寫',
+        hook: '✍️ 神隊友記憶：描述「describe」就是把事情的樣子「寫下來」！scrib / script 就是「寫」。',
+        word: 'describe', kk: '/dɪˈskraɪb/', pos: 'v.', meaning: '描述、形容',
+        grade: 'G6', isTeammate: true,
+        prefix: 'de', prefixMeaning: '向下、完全地',
+        rootPart: 'scrib', rootPartMeaning: '寫',
+        suffix: 'e', suffixMeaning: '動詞字尾',
+        formula: '「de (向下)」＋「scrib (寫)」→ 把畫面詳盡地寫下來 → 描述',
+        example: 'Can you describe what the lost dog looks like?',
+        exampleZh: '你能描述一下那隻走失的狗長什麼樣子嗎？'
+      },
+      {
+        id: 'w3-scrib-2', week: 3, rootKey: 'scrib / script', rootMeaning: '寫',
+        hook: '✍️ 神隊友記憶：描述「describe」就是把事情的樣子「寫下來」！scrib / script 就是「寫」。',
+        word: 'description', kk: '/dɪˈskrɪpʃən/', pos: 'n.', meaning: '描述、說明書',
+        grade: 'G8', isTeammate: false,
+        prefix: 'de', prefixMeaning: '向下、完全地',
+        rootPart: 'script', rootPartMeaning: '寫',
+        suffix: 'ion', suffixMeaning: '名詞字尾（表「行為或結果」）',
+        formula: '「de (向下)」＋「script (寫)」＋「ion (名詞)」→ 寫出來的內容 → 描述、說明',
+        example: 'Write a short description of your favorite book.',
+        exampleZh: '寫一段你最喜歡的書的簡短介紹。'
+      },
+      {
+        id: 'w3-scrib-3', week: 3, rootKey: 'scrib / script', rootMeaning: '寫',
+        hook: '✍️ 神隊友記憶：描述「describe」就是把事情的樣子「寫下來」！scrib / script 就是「寫」。',
+        word: 'subscribe', kk: '/səbˈskraɪb/', pos: 'v.', meaning: '訂閱（YouTube 常見字！）',
+        grade: 'G8', isTeammate: false,
+        prefix: 'sub', prefixMeaning: '在下面',
+        rootPart: 'scrib', rootPartMeaning: '寫',
+        suffix: 'e', suffixMeaning: '動詞字尾',
+        formula: '「sub (在下面)」＋「scrib (寫)」→ 在合約下面簽寫名字 → 訂閱',
+        example: 'Don’t forget to subscribe to my channel!',
+        exampleZh: '別忘了訂閱我的頻道喔！'
+      },
+      {
+        id: 'w3-scrib-4', week: 3, rootKey: 'scrib / script', rootMeaning: '寫',
+        hook: '✍️ 神隊友記憶：描述「describe」就是把事情的樣子「寫下來」！scrib / script 就是「寫」。',
+        word: 'prescribe', kk: '/prɪˈskraɪb/', pos: 'v.', meaning: '開處方、規定',
+        grade: 'G8', isTeammate: false,
+        prefix: 'pre', prefixMeaning: '在…之前、預先',
+        rootPart: 'scrib', rootPartMeaning: '寫',
+        suffix: 'e', suffixMeaning: '動詞字尾',
+        formula: '「pre (先)」＋「scrib (寫)」→ 醫生在拿藥前先寫好藥單 → 開處方',
+        example: 'The doctor prescribed some medicine for my cough.',
+        exampleZh: '醫生開了一些治咳嗽的藥給我。'
+      },
+
+      // --- 第 3 週：popul (人) ---
+      {
+        id: 'w3-popul-1', week: 3, rootKey: 'popul', rootMeaning: '人、民眾',
+        hook: '⭐ 神隊友記憶：大家都認識的「popular (受歡迎的)」，就是「很多『人』喜歡」！popul 就是「人」。',
+        word: 'popular', kk: '/ˈpɑpjəlɚ/', pos: 'adj.', meaning: '受歡迎的、流行的',
+        grade: 'G6', isTeammate: true,
+        prefix: '', prefixMeaning: '',
+        rootPart: 'popul', rootPartMeaning: '人、民眾',
+        suffix: 'ar', suffixMeaning: '形容詞字尾（表「…的」）',
+        formula: '「popul (大眾)」＋「ar (…的)」→ 受大眾喜歡的 → 受歡迎的',
+        example: 'Bubble tea is very popular around the world.',
+        exampleZh: '珍珠奶茶在世界各地都非常受歡迎。'
+      },
+      {
+        id: 'w3-popul-2', week: 3, rootKey: 'popul', rootMeaning: '人、民眾',
+        hook: '⭐ 神隊友記憶：大家都認識的「popular (受歡迎的)」，就是「很多『人』喜歡」！popul 就是「人」。',
+        word: 'population', kk: '/ˌpɑpjəˈleʃən/', pos: 'n.', meaning: '人口、全體居民',
+        grade: 'G8', isTeammate: false,
+        prefix: '', prefixMeaning: '',
+        rootPart: 'popul', rootPartMeaning: '人',
+        suffix: 'ation', suffixMeaning: '名詞字尾（表「總稱或狀態」）',
+        formula: '「popul (人)」＋「ation (總稱)」→ 住在一個地方的總人數 → 人口',
+        example: 'What is the population of Taipei City?',
+        exampleZh: '台北市的人口有多少？'
+      },
+      {
+        id: 'w3-popul-3', week: 3, rootKey: 'popul', rootMeaning: '人、民眾',
+        hook: '⭐ 神隊友記憶：大家都認識的「popular (受歡迎的)」，就是「很多『人』喜歡」！popul 就是「人」。',
+        word: 'populous', kk: '/ˈpɑpjələs/', pos: 'adj.', meaning: '人口稠密的',
+        grade: 'G8', isTeammate: false,
+        prefix: '', prefixMeaning: '',
+        rootPart: 'popul', rootPartMeaning: '人',
+        suffix: 'ous', suffixMeaning: '形容詞字尾（表「充滿…的」）',
+        formula: '「popul (人)」＋「ous (充滿…的)」→ 充滿很多人的 → 人口稠密的',
+        example: 'Tokyo is one of the most populous cities in Asia.',
+        exampleZh: '東京是亞洲人口最稠密的城市之一。'
+      },
+      {
+        id: 'w3-popul-4', week: 3, rootKey: 'popul', rootMeaning: '人、民眾',
+        hook: '⭐ 神隊友記憶：大家都認識的「popular (受歡迎的)」，就是「很多『人』喜歡」！popul 就是「人」。',
+        word: 'unpopular', kk: '/ʌnˈpɑpjəlɚ/', pos: 'adj.', meaning: '不受歡迎的',
+        grade: 'G6', isTeammate: true,
+        prefix: 'un', prefixMeaning: '不、相反（否定）',
+        rootPart: 'popul', rootPartMeaning: '人',
+        suffix: 'ar', suffixMeaning: '形容詞字尾',
+        formula: '「un (不)」＋「popular (受歡迎的)」→ 不受大家歡迎的',
+        example: 'The new rule was unpopular with the students.',
+        exampleZh: '這項新規定不受學生歡迎。'
+      },
+
+      // --- 第 4 週：struct (建造) ---
+      {
+        id: 'w4-struct-1', week: 4, rootKey: 'struct', rootMeaning: '建造、堆疊',
+        hook: '🏗️ 生活鉤子：蓋房子需要「結構 (structure)」，一層一層往上「建造」起來，struct 就是「建造」！',
+        word: 'structure', kk: '/ˈstrʌktʃɚ/', pos: 'n.', meaning: '結構、建築物',
+        grade: 'G6', isTeammate: true,
+        prefix: '', prefixMeaning: '',
+        rootPart: 'struct', rootPartMeaning: '建造',
+        suffix: 'ure', suffixMeaning: '名詞字尾（表「結果或事物」）',
+        formula: '「struct (建造)」＋「ure (事物)」→ 建造出來的東西 → 結構、建築物',
+        example: 'The wooden structure is over 100 years old.',
+        exampleZh: '這座木造建築物已經超過一百年歷史了。'
+      },
+      {
+        id: 'w4-struct-2', week: 4, rootKey: 'struct', rootMeaning: '建造、堆疊',
+        hook: '🏗️ 生活鉤子：蓋房子需要「結構 (structure)」，一層一層往上「建造」起來，struct 就是「建造」！',
+        word: 'construct', kk: '/kənˈstrʌkt/', pos: 'v.', meaning: '建造、修建',
+        grade: 'G8', isTeammate: false,
+        prefix: 'con', prefixMeaning: '一起、共同',
+        rootPart: 'struct', rootPartMeaning: '建造',
+        suffix: '', suffixMeaning: '',
+        formula: '「con (一起)」＋「struct (建造)」→ 把材料合在一起建起來 → 建造',
+        example: 'They plan to construct a new bridge across the river.',
+        exampleZh: '他們計畫在河上建造一座新橋。'
+      },
+      {
+        id: 'w4-struct-3', week: 4, rootKey: 'struct', rootMeaning: '建造、堆疊',
+        hook: '🏗️ 生活鉤子：蓋房子需要「結構 (structure)」，一層一層往上「建造」起來，struct 就是「建造」！',
+        word: 'instruction', kk: '/ɪnˈstrʌkʃən/', pos: 'n.', meaning: '指示、說明書',
+        grade: 'G8', isTeammate: false,
+        prefix: 'in', prefixMeaning: '往內（放入腦中）',
+        rootPart: 'struct', rootPartMeaning: '建造',
+        suffix: 'ion', suffixMeaning: '名詞字尾',
+        formula: '「in (往內)」＋「struct (建立)」＋「ion」→ 幫你在腦中建立做法 → 指示、說明',
+        example: 'Read the instructions carefully before building the Lego.',
+        exampleZh: '拼樂高之前，請仔細閱讀說明書。'
+      },
+      {
+        id: 'w4-struct-4', week: 4, rootKey: 'struct', rootMeaning: '建造、堆疊',
+        hook: '🏗️ 生活鉤子：蓋房子需要「結構 (structure)」，一層一層往上「建造」起來，struct 就是「建造」！',
+        word: 'reconstruct', kk: '/ˌrikənˈstrʌkt/', pos: 'v.', meaning: '重建、修復',
+        grade: 'G8', isTeammate: false,
+        prefix: 're', prefixMeaning: '再次、重新',
+        rootPart: 'construct', rootPartMeaning: '建造（con+struct）',
+        suffix: '', suffixMeaning: '',
+        formula: '「re (重新)」＋「construct (建造)」→ 倒塌後重新建造 → 重建',
+        example: 'The town worked hard to reconstruct after the typhoon.',
+        exampleZh: '颱風過後，這個小鎮努力重建家園。'
+      },
+
+      // --- 第 4 週：tract (拉、拖) ---
+      {
+        id: 'w4-tract-1', week: 4, rootKey: 'tract', rootMeaning: '拉、拖',
+        hook: '🚜 生活鉤子：農田裡用來拖重物的「拖拉機 (tractor)」，tract 就是「拉、拖」！',
+        word: 'tractor', kk: '/ˈtræktɚ/', pos: 'n.', meaning: '拖拉機、牽引車',
+        grade: 'G6', isTeammate: true,
+        prefix: '', prefixMeaning: '',
+        rootPart: 'tract', rootPartMeaning: '拉、拖',
+        suffix: 'or', suffixMeaning: '名詞字尾（表「做這件事的機器或人」）',
+        formula: '「tract (拉)」＋「or (機器)」→ 用來拉東西的機器 → 拖拉機',
+        example: 'The farmer drove a green tractor on the farm.',
+        exampleZh: '農夫在農場上開著一輛綠色的拖拉機。'
+      },
+      {
+        id: 'w4-tract-2', week: 4, rootKey: 'tract', rootMeaning: '拉、拖',
+        hook: '🚜 生活鉤子：農田裡用來拖重物的「拖拉機 (tractor)」，tract 就是「拉、拖」！',
+        word: 'attract', kk: '/əˈtrækt/', pos: 'v.', meaning: '吸引',
+        grade: 'G6', isTeammate: true,
+        prefix: 'at', prefixMeaning: '朝向…（ad 的變化）',
+        rootPart: 'tract', rootPartMeaning: '拉',
+        suffix: '', suffixMeaning: '',
+        formula: '「at (朝向自己)」＋「tract (拉)」→ 把別人的目光拉過來 → 吸引',
+        example: 'Colorful flowers attract bees and butterflies.',
+        exampleZh: '繽紛的花朵會吸引蜜蜂和蝴蝶。'
+      },
+      {
+        id: 'w4-tract-3', week: 4, rootKey: 'tract', rootMeaning: '拉、拖',
+        hook: '🚜 生活鉤子：農田裡用來拖重物的「拖拉機 (tractor)」，tract 就是「拉、拖」！',
+        word: 'attractive', kk: '/əˈtræktɪv/', pos: 'adj.', meaning: '有吸引力的、迷人的',
+        grade: 'G8', isTeammate: false,
+        prefix: 'at', prefixMeaning: '朝向…',
+        rootPart: 'tract', rootPartMeaning: '拉',
+        suffix: 'ive', suffixMeaning: '形容詞字尾（表「具有…性質的」）',
+        formula: '「at (朝向)」＋「tract (拉)」＋「ive (…的)」→ 能把人拉過來的 → 有吸引力的',
+        example: 'The museum has many attractive displays.',
+        exampleZh: '這間博物館有許多吸引人的展覽。'
+      },
+      {
+        id: 'w4-tract-4', week: 4, rootKey: 'tract', rootMeaning: '拉、拖',
+        hook: '🚜 生活鉤子：農田裡用來拖重物的「拖拉機 (tractor)」，tract 就是「拉、拖」！',
+        word: 'distract', kk: '/dɪˈstrækt/', pos: 'v.', meaning: '使分心、轉移注意力',
+        grade: 'G8', isTeammate: false,
+        prefix: 'dis', prefixMeaning: '分開、散開',
+        rootPart: 'tract', rootPartMeaning: '拉',
+        suffix: '', suffixMeaning: '',
+        formula: '「dis (分開)」＋「tract (拉)」→ 把專注力往旁邊拉開 → 使分心',
+        example: 'Turn off the TV so it doesn’t distract you from homework.',
+        exampleZh: '把電視關掉，才不會讓你寫功課分心。'
+      },
+
+      // --- 第 5 週：spect (看、觀察) ---
+      {
+        id: 'w5-spect-1', week: 5, rootKey: 'spect', rootMeaning: '看、觀察',
+        hook: '👓 神隊友記憶：尊重「respect」就是「一再回頭看重對方」！spect 跟 vis 一樣，都是「看」。',
+        word: 'respect', kk: '/rɪˈspɛkt/', pos: 'v. / n.', meaning: '尊重、尊敬',
+        grade: 'G6', isTeammate: true,
+        prefix: 're', prefixMeaning: '一再、回頭',
+        rootPart: 'spect', rootPartMeaning: '看',
+        suffix: '', suffixMeaning: '',
+        formula: '「re (一再)」＋「spect (看)」→ 一再回頭看重他 → 尊重',
+        example: 'We should respect our teachers and classmates.',
+        exampleZh: '我們應該尊重老師和同學。'
+      },
+      {
+        id: 'w5-spect-2', week: 5, rootKey: 'spect', rootMeaning: '看、觀察',
+        hook: '👓 神隊友記憶：尊重「respect」就是「一再回頭看重對方」！spect 跟 vis 一樣，都是「看」。',
+        word: 'expect', kk: '/ɪkˈspɛkt/', pos: 'v.', meaning: '期待、預期',
+        grade: 'G6', isTeammate: true,
+        prefix: 'ex', prefixMeaning: '向外',
+        rootPart: 'spect', rootPartMeaning: '看（省略 s）',
+        suffix: '', suffixMeaning: '',
+        formula: '「ex (向外)」＋「(s)pect (看)」→ 伸長脖子往外看誰來了 → 期待',
+        example: 'I expect to get a good grade on the math test.',
+        exampleZh: '我期待這次數學考試能拿到好成績。'
+      },
+      {
+        id: 'w5-spect-3', week: 5, rootKey: 'spect', rootMeaning: '看、觀察',
+        hook: '👓 神隊友記憶：尊重「respect」就是「一再回頭看重對方」！spect 跟 vis 一樣，都是「看」。',
+        word: 'inspect', kk: '/ɪnˈspɛkt/', pos: 'v.', meaning: '檢查、視察',
+        grade: 'G8', isTeammate: false,
+        prefix: 'in', prefixMeaning: '往裡面',
+        rootPart: 'spect', rootPartMeaning: '看',
+        suffix: '', suffixMeaning: '',
+        formula: '「in (往裡面)」＋「spect (看)」→ 仔細往裡面看清楚 → 檢查',
+        example: 'The police officer inspected the car carefully.',
+        exampleZh: '警察仔細檢查了那輛車。'
+      },
+      {
+        id: 'w5-spect-4', week: 5, rootKey: 'spect', rootMeaning: '看、觀察',
+        hook: '👓 神隊友記憶：尊重「respect」就是「一再回頭看重對方」！spect 跟 vis 一樣，都是「看」。',
+        word: 'unexpected', kk: '/ˌʌnɪkˈspɛktɪd/', pos: 'adj.', meaning: '出乎意料的、想不到的',
+        grade: 'G8', isTeammate: false,
+        prefix: 'un+ex', prefixMeaning: '不（un）＋向外（ex）',
+        rootPart: 'pect', rootPartMeaning: '看（spect 的變化）',
+        suffix: 'ed', suffixMeaning: '形容詞字尾',
+        formula: '「un (沒)」＋「expect (期待)」＋「ed」→ 沒期待到的 → 出乎意料的',
+        example: 'Her visit was an unexpected surprise.',
+        exampleZh: '她的來訪是個出乎意料的驚喜。'
+      },
+
+      // --- 第 5 週：act (做、行動) ---
+      {
+        id: 'w5-act-1', week: 5, rootKey: 'act', rootMeaning: '做、行動',
+        hook: '🎬 生活鉤子：拍電影時導演喊「Action!」，就是要演員「開始行動」！act 就是「做、行動」。',
+        word: 'action', kk: '/ˈækʃən/', pos: 'n.', meaning: '行動、動作',
+        grade: 'G6', isTeammate: true,
+        prefix: '', prefixMeaning: '',
+        rootPart: 'act', rootPartMeaning: '做、行動',
+        suffix: 'ion', suffixMeaning: '名詞字尾（表「行為」）',
+        formula: '「act (行動)」＋「ion (名詞)」→ 做出來的動作 → 行動',
+        example: 'Actions speak louder than words.',
+        exampleZh: '坐而言不如起而行（行動比言語更有力量）。'
+      },
+      {
+        id: 'w5-act-2', week: 5, rootKey: 'act', rootMeaning: '做、行動',
+        hook: '🎬 生活鉤子：拍電影時導演喊「Action!」，就是要演員「開始行動」！act 就是「做、行動」。',
+        word: 'active', kk: '/ˈæktɪv/', pos: 'adj.', meaning: '活躍的、積極的',
+        grade: 'G6', isTeammate: true,
+        prefix: '', prefixMeaning: '',
+        rootPart: 'act', rootPartMeaning: '行動',
+        suffix: 'ive', suffixMeaning: '形容詞字尾（表「充滿…的」）',
+        formula: '「act (行動)」＋「ive (充滿…的)」→ 一直動個不停的 → 活躍的',
+        example: 'My grandpa is 80, but he is still very active.',
+        exampleZh: '我爺爺八十歲了，但還是非常有活力。'
+      },
+      {
+        id: 'w5-act-3', week: 5, rootKey: 'act', rootMeaning: '做、行動',
+        hook: '🎬 生活鉤子：拍電影時導演喊「Action!」，就是要演員「開始行動」！act 就是「做、行動」。',
+        word: 'react', kk: '/rɪˈækt/', pos: 'v.', meaning: '反應、回應',
+        grade: 'G8', isTeammate: false,
+        prefix: 're', prefixMeaning: '回、反過來',
+        rootPart: 'act', rootPartMeaning: '行動',
+        suffix: '', suffixMeaning: '',
+        formula: '「re (回)」＋「act (行動)」→ 遇到事情做出的回應動作 → 反應',
+        example: 'How did your mom react when she saw your card?',
+        exampleZh: '你媽媽看到你的卡片時有什麼反應？'
+      },
+      {
+        id: 'w5-act-4', week: 5, rootKey: 'act', rootMeaning: '做、行動',
+        hook: '🎬 生活鉤子：拍電影時導演喊「Action!」，就是要演員「開始行動」！act 就是「做、行動」。',
+        word: 'interact', kk: '/ˌɪntɚˈækt/', pos: 'v.', meaning: '互動、交流',
+        grade: 'G8', isTeammate: false,
+        prefix: 'inter', prefixMeaning: '在…之間、互相',
+        rootPart: 'act', rootPartMeaning: '行動',
+        suffix: '', suffixMeaning: '',
+        formula: '「inter (互相)」＋「act (行動)」→ 你做一下、我做一下 → 互動',
+        example: 'Students can interact with the teacher in class.',
+        exampleZh: '學生可以在課堂上與老師互動。'
+      }
+    ];
+
+    // =========================================================================
+    // 2. 狀態管理 (localStorage 持久化)
+    // =========================================================================
+    const STORAGE_KEY_WORDS = 'magic_roots_words_v1';
+    const STORAGE_KEY_PROGRESS = 'magic_roots_progress_v1';
+    const STORAGE_KEY_PREFS = 'magic_roots_prefs_v1';
+
+    let allWords = [];
+    let completedRoots = new Set();
+    let currentGrade = 'G6'; // 'G6' | 'G8'
+    let currentRootKey = '';
+    let currentMode = 'learn'; // 'learn' | 'quiz'
+    let speechRate = 1.0; // 1.0 | 0.7
+
+    // 測驗狀態
+    let quizQuestions = [];
+    let quizAnswered = {}; // { qIndex: true }
+
+    function loadState() {
+      try {
+        const savedWords = localStorage.getItem(STORAGE_KEY_WORDS);
+        allWords = savedWords ? JSON.parse(savedWords) : [...DEFAULT_WORDS];
+        if (!Array.isArray(allWords) || allWords.length === 0) {
+          allWords = [...DEFAULT_WORDS];
+        }
+      } catch {
+        allWords = [...DEFAULT_WORDS];
+      }
+
+      try {
+        const savedProg = localStorage.getItem(STORAGE_KEY_PROGRESS);
+        completedRoots = new Set(savedProg ? JSON.parse(savedProg) : []);
+      } catch {
+        completedRoots = new Set();
+      }
+
+      try {
+        const prefs = JSON.parse(localStorage.getItem(STORAGE_KEY_PREFS) || '{}');
+        if (prefs.grade === 'G6' || prefs.grade === 'G8') currentGrade = prefs.grade;
+        if (prefs.speechRate === 0.7 || prefs.speechRate === 1.0) speechRate = prefs.speechRate;
+      } catch {}
+
+      const roots = getGroupedRoots();
+      if (roots.length > 0) {
+        currentRootKey = roots[0].rootKey;
+      }
+    }
+
+    function savePrefs() {
+      localStorage.setItem(STORAGE_KEY_PREFS, JSON.stringify({ grade: currentGrade, speechRate }));
+    }
+
+    function saveProgress() {
+      localStorage.setItem(STORAGE_KEY_PROGRESS, JSON.stringify([...completedRoots]));
+    }
+
+    // 將字庫依「週次 + 字根」分組
+    function getGroupedRoots() {
+      const map = new Map();
+      for (const item of allWords) {
+        if (!map.has(item.rootKey)) {
+          map.set(item.rootKey, {
+            week: Number(item.week) || 1,
+            rootKey: item.rootKey,
+            rootMeaning: item.rootMeaning,
+            hook: item.hook,
+            words: []
+          });
+        }
+        map.get(item.rootKey).words.push(item);
+      }
+      return Array.from(map.values()).sort((a, b) => a.week - b.week);
+    }
+
+    // 依目前選擇的年級篩選顯示的單字
+    function getVisibleWordsForRoot(rootObj) {
+      if (currentGrade === 'G8') {
+        return rootObj.words; // 國二會考班：顯示神隊友 + 全部會考進階字
+      }
+      // 小六基礎班：優先顯示 G6 與神隊友；若該字根全都是 G8，至少保留第 1 個當作預習
+      const g6Words = rootObj.words.filter(w => w.grade === 'G6' || w.isTeammate);
+      return g6Words.length > 0 ? g6Words : rootObj.words.slice(0, 1);
+    }
+
+    // =========================================================================
+    // 3. Web Speech API 英文朗讀
+    // =========================================================================
+    function speakEnglish(text) {
+      if (!('speechSynthesis' in window)) {
+        alert('您的瀏覽器不支援語音朗讀功能，建議使用 Chrome、Edge 或 Safari。');
+        return;
+      }
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = 'en-US';
+      utter.rate = speechRate;
+      utter.pitch = 1.0;
+
+      // 嘗試挑選自然的美式英語語音
+      const voices = window.speechSynthesis.getVoices();
+      const preferred = voices.find(v => v.lang === 'en-US' && !v.localService) ||
+                        voices.find(v => v.lang.startsWith('en-US')) ||
+                        voices.find(v => v.lang.startsWith('en'));
+      if (preferred) utter.voice = preferred;
+
+      window.speechSynthesis.speak(utter);
+    }
+
+    function toggleSpeed() {
+      speechRate = speechRate === 1.0 ? 0.7 : 1.0;
+      savePrefs();
+      renderHeaderControls();
+    }
+
+    // =========================================================================
+    // 4. 畫面渲染
+    // =========================================================================
+    function renderAll() {
+      renderHeaderControls();
+      renderRootNav();
+      renderMainStage();
+    }
+
+    function renderHeaderControls() {
+      const btnG6 = document.getElementById('btn-grade-G6');
+      const btnG8 = document.getElementById('btn-grade-G8');
+
+      if (currentGrade === 'G6') {
+        btnG6.className = 'px-4 py-2.5 rounded-xl text-base font-bold transition-all min-h-[46px] flex items-center gap-1.5 bg-emerald-600 text-white shadow-sm';
+        btnG8.className = 'px-4 py-2.5 rounded-xl text-base font-bold transition-all min-h-[46px] flex items-center gap-1.5 text-slate-600 hover:bg-slate-200/70';
+      } else {
+        btnG8.className = 'px-4 py-2.5 rounded-xl text-base font-bold transition-all min-h-[46px] flex items-center gap-1.5 bg-blue-600 text-white shadow-sm';
+        btnG6.className = 'px-4 py-2.5 rounded-xl text-base font-bold transition-all min-h-[46px] flex items-center gap-1.5 text-slate-600 hover:bg-slate-200/70';
+      }
+
+      const speedIcon = document.getElementById('speed-icon');
+      const speedLabel = document.getElementById('speed-label');
+      if (speechRate === 0.7) {
+        speedIcon.textContent = '🐢';
+        speedLabel.textContent = '慢速朗讀';
+      } else {
+        speedIcon.textContent = '🔊';
+        speedLabel.textContent = '正常語速';
+      }
+
+      const roots = getGroupedRoots();
+      const doneCount = roots.filter(r => completedRoots.has(r.rootKey)).length;
+      document.getElementById('overall-progress-badge').textContent = `已完成：${doneCount} / ${roots.length} 個字根`;
+    }
+
+    function renderRootNav() {
+      const container = document.getElementById('root-nav-list');
+      const roots = getGroupedRoots();
+
+      // 依週次分組
+      const weeksMap = new Map();
+      for (const r of roots) {
+        if (!weeksMap.has(r.week)) weeksMap.set(r.week, []);
+        weeksMap.get(r.week).push(r);
+      }
+
+      let html = '';
+      for (const [week, list] of weeksMap.entries()) {
+        html += `
+          <div class="space-y-2">
+            <div class="text-sm font-black text-slate-400 uppercase tracking-wider px-1">第 ${week} 週主題</div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-2">
+        `;
+        for (const r of list) {
+          const isActive = r.rootKey === currentRootKey;
+          const isDone = completedRoots.has(r.rootKey);
+          const visibleCount = getVisibleWordsForRoot(r).length;
+
+          html += `
+            <button onclick="selectRoot('${escapeHtml(r.rootKey)}')"
+              class="w-full text-left p-4 rounded-2xl border-2 transition-all flex items-center justify-between gap-3 min-h-[64px] ${
+                isActive
+                  ? 'bg-blue-50 border-blue-500 shadow-sm'
+                  : 'bg-white border-slate-200 hover:border-blue-300 hover:bg-slate-50'
+              }">
+              <div>
+                <div class="font-en text-xl font-black ${isActive ? 'text-blue-700' : 'text-slate-800'}">
+                  ${escapeHtml(r.rootKey)}
+                </div>
+                <div class="text-base font-bold text-slate-600">
+                  意思：${escapeHtml(r.rootMeaning)} <span class="text-sm font-normal text-slate-400">(${visibleCount} 字)</span>
+                </div>
+              </div>
+              <div class="text-2xl shrink-0">
+                ${isDone ? '✅' : (isActive ? '👉' : '⚪')}
+              </div>
+            </button>
+          `;
+        }
+        html += `</div></div>`;
+      }
+
+      container.innerHTML = html;
+    }
+
+    function renderMainStage() {
+      const roots = getGroupedRoots();
+      const rootObj = roots.find(r => r.rootKey === currentRootKey) || roots[0];
+      if (!rootObj) return;
+      currentRootKey = rootObj.rootKey;
+
+      // 1. 渲染字根橫幅 + 神隊友橋樑圖卡
+      const visibleWords = getVisibleWordsForRoot(rootObj);
+      const totalWords = rootObj.words.length;
+      const isDone = completedRoots.has(rootObj.rootKey);
+      const teammateWord = rootObj.words.find(w => w.isTeammate) || rootObj.words[0];
+      const advancedWord = rootObj.words.find(w => !w.isTeammate) || rootObj.words[rootObj.words.length - 1];
+
+      document.getElementById('root-hero').innerHTML = `
+        <div class="flex flex-wrap items-start justify-between gap-4">
+          <div class="space-y-2">
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-100 text-blue-800 font-bold text-sm">
+              <span>第 ${rootObj.week} 週</span>
+              <span>•</span>
+              <span>${currentGrade === 'G6' ? '🌱 小六基礎班視角' : '🚀 國二會考班視角'}</span>
+            </div>
+            <h2 class="text-3xl sm:text-4xl font-black text-slate-900 flex flex-wrap items-baseline gap-3">
+              <span class="font-en text-sky-600">${escapeHtml(rootObj.rootKey)}</span>
+              <span class="text-2xl sm:text-3xl text-slate-700">＝「${escapeHtml(rootObj.rootMeaning)}」</span>
+            </h2>
+          </div>
+          <div class="text-right">
+            <span class="inline-block px-4 py-2 rounded-2xl font-bold text-base ${
+              isDone ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-600'
+            }">
+              ${isDone ? '🎉 已完成本字根測驗' : `本組共 ${visibleWords.length} 個單字`}
+            </span>
+          </div>
+        </div>
+
+        <div class="mt-5 bg-amber-50 border border-amber-200 rounded-2xl p-4 sm:p-5 text-lg text-amber-950 font-medium leading-relaxed">
+          ${escapeHtml(rootObj.hook)}
+        </div>
+
+        ${teammateWord && advancedWord && teammateWord.word !== advancedWord.word ? `
+          <div class="mt-4 bg-slate-50 border border-slate-200 rounded-2xl p-4 sm:p-5">
+            <div class="text-sm font-black text-slate-500 mb-3 flex items-center gap-1.5">
+              <span>🤝</span><span>神隊友「舊字帶新字」推導路徑</span>
+            </div>
+            <div class="flex flex-wrap items-center gap-3 text-base sm:text-lg">
+              <div class="bg-white border border-slate-200 rounded-2xl px-4 py-2.5 shadow-sm flex items-center gap-2">
+                <span class="px-2.5 py-0.5 rounded-full bg-sky-500 text-white text-xs font-bold">神隊友</span>
+                <span class="font-en font-black text-slate-800">${escapeHtml(teammateWord.word)}</span>
+                <span class="text-slate-600 font-bold">${escapeHtml(teammateWord.meaning)}</span>
+              </div>
+              <span class="text-slate-400 font-black text-xl">➔</span>
+              <div class="bg-white border border-sky-200 rounded-2xl px-4 py-2.5 shadow-sm flex items-center gap-2">
+                <span class="px-2.5 py-0.5 rounded-full bg-sky-600 text-white text-xs font-bold">字根</span>
+                <span class="font-en font-black text-sky-600">${escapeHtml(rootObj.rootKey)}</span>
+                <span class="text-slate-700 font-bold">${escapeHtml(rootObj.rootMeaning)}</span>
+              </div>
+              <span class="text-slate-400 font-black text-xl">➔</span>
+              <div class="bg-white border border-purple-200 rounded-2xl px-4 py-2.5 shadow-sm flex items-center gap-2">
+                <span class="px-2.5 py-0.5 rounded-full bg-purple-500 text-white text-xs font-bold">新朋友</span>
+                <span class="font-en font-black text-slate-800">${escapeHtml(advancedWord.word)}</span>
+                <span class="text-slate-600 font-bold">${escapeHtml(advancedWord.meaning)}</span>
+              </div>
+            </div>
+          </div>
+        ` : ''}
+
+        ${currentGrade === 'G6' && totalWords > visibleWords.length ? `
+          <div class="mt-4 flex flex-wrap items-center justify-between gap-2 text-sm sm:text-base text-slate-500 bg-slate-50 rounded-xl px-4 py-2.5 border border-slate-200">
+            <span>💡 學會神隊友後，國二會考班還有 <strong>${totalWords - visibleWords.length} 個進階字</strong> 可以挑戰！</span>
+            <button onclick="setGrade('G8')" class="text-blue-600 hover:underline font-bold">切換去看看 →</button>
+          </div>
+        ` : ''}
+      `;
+
+      // 2. 更新分頁按鈕樣式
+      const tabLearn = document.getElementById('tab-learn');
+      const tabQuiz = document.getElementById('tab-quiz');
+      const learnSec = document.getElementById('learn-section');
+      const quizSec = document.getElementById('quiz-section');
+      const quizPill = document.getElementById('quiz-done-pill');
+
+      quizPill.classList.toggle('hidden', !isDone);
+
+      if (currentMode === 'learn') {
+        tabLearn.className = 'flex-1 py-4 px-5 rounded-2xl font-black text-lg sm:text-xl transition-all border-2 flex items-center justify-center gap-2 min-h-[58px] bg-blue-600 text-white border-blue-600 shadow-md';
+        tabQuiz.className = 'flex-1 py-4 px-5 rounded-2xl font-black text-lg sm:text-xl transition-all border-2 flex items-center justify-center gap-2 min-h-[58px] bg-white text-slate-700 border-slate-200 hover:border-blue-300';
+        learnSec.classList.remove('hidden');
+        quizSec.classList.add('hidden');
+        renderWordCards(visibleWords);
+      } else {
+        tabQuiz.className = 'flex-1 py-4 px-5 rounded-2xl font-black text-lg sm:text-xl transition-all border-2 flex items-center justify-center gap-2 min-h-[58px] bg-purple-600 text-white border-purple-600 shadow-md';
+        tabLearn.className = 'flex-1 py-4 px-5 rounded-2xl font-black text-lg sm:text-xl transition-all border-2 flex items-center justify-center gap-2 min-h-[58px] bg-white text-slate-700 border-slate-200 hover:border-purple-300';
+        learnSec.classList.add('hidden');
+        quizSec.classList.remove('hidden');
+        renderQuiz(rootObj, visibleWords);
+      }
+    }
+
+    function renderWordCards(words) {
+      const container = document.getElementById('learn-section');
+      let html = '';
+
+      words.forEach((w, idx) => {
+        const parts = [];
+        if (w.prefix) parts.push({ type: 'prefix', label: '字首', text: w.prefix, meaning: w.prefixMeaning, cls: 'text-slate-800 border-slate-700 hover:bg-slate-100 ring-slate-300' });
+        if (w.rootPart) parts.push({ type: 'root', label: '字根', text: w.rootPart, meaning: w.rootPartMeaning, cls: 'text-sky-600 border-sky-500 hover:bg-sky-50 ring-sky-300' });
+        if (w.suffix) parts.push({ type: 'suffix', label: '字尾', text: w.suffix, meaning: w.suffixMeaning, cls: 'text-purple-600 border-purple-500 hover:bg-purple-50 ring-purple-300' });
+
+        const cardId = `card-${idx}`;
+
+        html += `
+          <article class="bg-white rounded-3xl border border-slate-200 p-6 sm:p-7 shadow-sm space-y-5">
+            <!-- 標籤與發音按鈕 -->
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div class="flex flex-wrap items-center gap-2">
+                ${w.isTeammate
+                  ? '<span class="px-3.5 py-1 rounded-full bg-emerald-100 text-emerald-800 font-bold text-sm sm:text-base">🌟 神隊友基礎字</span>'
+                  : '<span class="px-3.5 py-1 rounded-full bg-indigo-100 text-indigo-800 font-bold text-sm sm:text-base">🎯 會考進階字</span>'
+                }
+                <span class="px-3 py-1 rounded-full bg-slate-100 text-slate-700 font-bold text-sm sm:text-base font-en">${escapeHtml(w.pos)}</span>
+              </div>
+
+              <button onclick="speakEnglish('${escapeJs(w.word)}')"
+                class="px-5 py-3 rounded-2xl bg-blue-50 hover:bg-blue-100 active:scale-95 text-blue-700 border border-blue-200 font-black text-base sm:text-lg flex items-center gap-2 min-h-[48px] transition-all">
+                <span>🔊</span><span>唸給我聽</span>
+              </button>
+            </div>
+
+            <!-- 互動式三色底線詞素拆解（保持完整單字視覺，點擊色塊顯示意義） -->
+            <div class="space-y-3">
+              <div class="inline-flex flex-wrap items-baseline gap-1 py-2">
+                ${parts.map((p, pIdx) => `
+                  <button onclick="showMorpheme('${cardId}', ${pIdx}, '${escapeJs(p.label)}', '${escapeJs(p.text)}', '${escapeJs(p.meaning)}', '${p.type}')"
+                    id="${cardId}-btn-${pIdx}"
+                    class="morpheme-chip px-2 sm:px-2.5 py-1 rounded-t-xl border-b-[6px] font-en text-4xl sm:text-5xl font-black tracking-tight cursor-pointer ${p.cls}">
+                    ${escapeHtml(p.text)}
+                  </button>
+                `).join('')}
+              </div>
+
+              <!-- 互動提示氣泡（點擊色塊才出現，避免畫面塞滿箭頭） -->
+              <div id="${cardId}-bubble" class="bg-slate-50 border border-slate-200 rounded-2xl px-4 py-3 text-base sm:text-lg text-slate-600 font-medium flex items-center justify-between gap-3">
+                <span>👆 點擊上方任一個<strong>彩色底線字塊</strong>，看看這個零件代表什麼意思！</span>
+                <button onclick="showAllMorphemes('${cardId}', ${idx})" class="text-sm font-bold text-blue-600 hover:underline shrink-0">全部展開</button>
+              </div>
+            </div>
+
+            <!-- KK音標與中文解釋 -->
+            <div class="flex flex-wrap items-baseline gap-4 pt-1">
+              <span class="font-en text-xl sm:text-2xl text-slate-500 font-bold tracking-wide">${escapeHtml(w.kk)}</span>
+              <span class="text-2xl sm:text-3xl font-black text-slate-900">${escapeHtml(w.meaning)}</span>
+            </div>
+
+            <!-- 拼圖記憶口訣（藍色膠囊樣式） -->
+            <div class="bg-sky-500 text-white rounded-2xl px-5 py-3.5 text-lg font-bold leading-relaxed shadow-sm">
+              🧩 ${escapeHtml(w.formula)}
+            </div>
+
+            <!-- 實用生活例句 -->
+            ${w.example ? `
+              <div class="bg-slate-50 rounded-2xl p-4 border border-slate-200/80 flex flex-wrap items-center justify-between gap-3">
+                <div class="space-y-1 flex-1 min-w-[220px]">
+                  <p class="font-en text-lg sm:text-xl font-bold text-slate-800">${escapeHtml(w.example)}</p>
+                  <p class="text-base sm:text-lg text-slate-600">${escapeHtml(w.exampleZh)}</p>
+                </div>
+                <button onclick="speakEnglish('${escapeJs(w.example)}')"
+                  class="px-4 py-2.5 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 font-bold text-base min-h-[44px] shrink-0">
+                  🔊 聽例句
+                </button>
+              </div>
+            ` : ''}
+          </article>
+        `;
+      });
+
+      // 底部引導前往測驗
+      html += `
+        <div class="bg-gradient-to-r from-purple-50 to-blue-50 border border-purple-200 rounded-3xl p-6 flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h3 class="text-xl font-black text-slate-800">都看過一遍了嗎？</h3>
+            <p class="text-base text-slate-600">只要 3 題輕鬆小測驗，答錯也有小提示、不會扣分喔！</p>
+          </div>
+          <button onclick="setMode('quiz')"
+            class="px-6 py-4 rounded-2xl bg-purple-600 hover:bg-purple-700 text-white font-black text-lg shadow-md min-h-[54px]">
+            🎮 開始過關小測驗 →
+          </button>
+        </div>
+      `;
+
+      container.innerHTML = html;
+      // 暫存目前卡片資料供「全部展開」使用
+      window._currentVisibleWords = words;
+    }
+
+    function showMorpheme(cardId, pIdx, label, text, meaning, type) {
+      // 移除同張卡片其他選中樣式
+      const allBtns = document.querySelectorAll(`[id^="${cardId}-btn-"]`);
+      allBtns.forEach(b => b.classList.remove('selected', 'ring-4'));
+      const clicked = document.getElementById(`${cardId}-btn-${pIdx}`);
+      if (clicked) clicked.classList.add('selected', 'ring-4');
+
+      const badgeColor = type === 'prefix' ? 'bg-slate-700' : (type === 'root' ? 'bg-blue-600' : 'bg-purple-600');
+      const bubble = document.getElementById(`${cardId}-bubble`);
+      bubble.innerHTML = `
+        <div class="animate-pop flex flex-wrap items-center gap-2.5 w-full">
+          <span class="px-3 py-1 rounded-xl text-white font-bold text-sm ${badgeColor}">${escapeHtml(label)}</span>
+          <span class="font-en text-xl font-black text-slate-900">${escapeHtml(text)}</span>
+          <span class="text-slate-500 font-bold">＝</span>
+          <span class="text-lg font-bold text-slate-800">${escapeHtml(meaning)}</span>
+        </div>
+      `;
+    }
+
+    function showAllMorphemes(cardId, wordIdx) {
+      const w = (window._currentVisibleWords || [])[wordIdx];
+      if (!w) return;
+      const items = [];
+      if (w.prefix) items.push(`<span class="inline-flex items-center gap-1.5 bg-slate-700 text-white px-3 py-1 rounded-xl text-base font-bold">字首 ${escapeHtml(w.prefix)}＝${escapeHtml(w.prefixMeaning)}</span>`);
+      if (w.rootPart) items.push(`<span class="inline-flex items-center gap-1.5 bg-blue-600 text-white px-3 py-1 rounded-xl text-base font-bold">字根 ${escapeHtml(w.rootPart)}＝${escapeHtml(w.rootPartMeaning)}</span>`);
+      if (w.suffix) items.push(`<span class="inline-flex items-center gap-1.5 bg-purple-600 text-white px-3 py-1 rounded-xl text-base font-bold">字尾 ${escapeHtml(w.suffix)}＝${escapeHtml(w.suffixMeaning)}</span>`);
+
+      const bubble = document.getElementById(`${cardId}-bubble`);
+      bubble.innerHTML = `<div class="animate-pop flex flex-wrap gap-2 w-full">${items.join('')}</div>`;
+    }
+
+    // =========================================================================
+    // 5. 零挫折正向小測驗
+    // =========================================================================
+    function buildQuizQuestions(rootObj, visibleWords) {
+      const pool = visibleWords.length >= 2 ? visibleWords : rootObj.words;
+      const otherWords = allWords.filter(w => w.rootKey !== rootObj.rootKey);
+      const questions = [];
+
+      // 題型 1：字根核心意義或詞素猜字義
+      const target1 = pool[0];
+      const distractors1 = shuffleArray(otherWords).slice(0, 2).map(w => w.meaning);
+      const options1 = shuffleArray([target1.meaning, ...distractors1]);
+      questions.push({
+        type: 'meaning',
+        prompt: `看到「${target1.word}」的三色拆解，猜猜看它是什麼意思？`,
+        wordObj: target1,
+        options: options1,
+        answer: target1.meaning,
+        hint: `小提示：記得拼圖口訣嗎？「${target1.formula}」`
+      });
+
+      // 題型 2：聽音選字
+      const target2 = pool[pool.length > 1 ? 1 : 0];
+      const distractorWords2 = shuffleArray(allWords.filter(w => w.word !== target2.word)).slice(0, 2).map(w => w.word);
+      const options2 = shuffleArray([target2.word, ...distractorWords2]);
+      questions.push({
+        type: 'audio',
+        prompt: '請點擊下方「🔊 聽發音」，選出正確的英文單字！',
+        wordObj: target2,
+        options: options2,
+        answer: target2.word,
+        hint: `小提示：這個字的意思是「${target2.meaning}」，KK 音標是 ${target2.kk}，再聽一次看看！`
+      });
+
+      // 題型 3：中文意思選單字（若有第3個字或重複抽取）
+      const target3 = pool[pool.length > 2 ? 2 : 0];
+      const distractorWords3 = shuffleArray(allWords.filter(w => w.word !== target3.word)).slice(0, 2).map(w => w.word);
+      const options3 = shuffleArray([target3.word, ...distractorWords3]);
+      questions.push({
+        type: 'reverse',
+        prompt: `哪一個單字的意思是「${target3.meaning}」？`,
+        wordObj: target3,
+        options: options3,
+        answer: target3.word,
+        hint: `小提示：這個字包含字根「${rootObj.rootKey}（${rootObj.rootMeaning}）」，口訣是「${target3.formula}」。`
+      });
+
+      return questions;
+    }
+
+    function renderQuiz(rootObj, visibleWords) {
+      quizQuestions = buildQuizQuestions(rootObj, visibleWords);
+      quizAnswered = {};
+      const container = document.getElementById('quiz-section');
+
+      let html = `
+        <div class="bg-white rounded-3xl border border-slate-200 p-6 sm:p-7 shadow-sm space-y-6">
+          <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
+            <div>
+              <h3 class="text-2xl font-black text-slate-900">🎮 過關挑戰：${escapeHtml(rootObj.rootKey)}</h3>
+              <p class="text-base text-slate-500">放輕鬆作答，答錯會給你貼心提示、不扣分！</p>
+            </div>
+            <div id="quiz-score-badge" class="px-4 py-2 rounded-2xl bg-purple-50 text-purple-800 font-black text-base border border-purple-200">
+              進度：0 / ${quizQuestions.length} 題
+            </div>
+          </div>
+
+          <div class="space-y-6">
+      `;
+
+      quizQuestions.forEach((q, qIdx) => {
+        const w = q.wordObj;
+        html += `
+          <div id="quiz-card-${qIdx}" class="rounded-2xl border-2 border-slate-200 p-5 sm:p-6 space-y-4 bg-slate-50/50">
+            <div class="flex items-start justify-between gap-3">
+              <span class="px-3 py-1 rounded-xl bg-purple-100 text-purple-800 font-black text-sm">第 ${qIdx + 1} 題</span>
+            </div>
+
+            <p class="text-xl font-bold text-slate-800">${escapeHtml(q.prompt)}</p>
+
+            ${q.type === 'meaning' ? `
+              <div class="flex flex-wrap items-center gap-2 py-1">
+                ${w.prefix ? `<span class="px-3.5 py-1.5 rounded-xl bg-slate-700 text-white font-en text-2xl font-black">${escapeHtml(w.prefix)}</span>` : ''}
+                ${w.rootPart ? `<span class="px-3.5 py-1.5 rounded-xl bg-blue-600 text-white font-en text-2xl font-black">${escapeHtml(w.rootPart)}</span>` : ''}
+                ${w.suffix ? `<span class="px-3.5 py-1.5 rounded-xl bg-purple-600 text-white font-en text-2xl font-black">${escapeHtml(w.suffix)}</span>` : ''}
+              </div>
+            ` : ''}
+
+            ${q.type === 'audio' ? `
+              <div>
+                <button onclick="speakEnglish('${escapeJs(w.word)}')"
+                  class="px-6 py-3.5 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white font-black text-lg shadow-sm flex items-center gap-2 min-h-[52px]">
+                  <span>🔊</span><span>點我聽發音</span>
+                </button>
+              </div>
+            ` : ''}
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
+              ${q.options.map((opt, optIdx) => `
+                <button onclick="checkQuizAnswer(${qIdx}, '${escapeJs(opt)}', this)"
+                  class="quiz-opt-${qIdx} p-4 rounded-2xl bg-white hover:bg-purple-50 border-2 border-slate-200 hover:border-purple-400 text-slate-800 font-bold text-lg sm:text-xl min-h-[58px] transition-all ${q.type !== 'meaning' ? 'font-en' : ''}">
+                  ${escapeHtml(opt)}
+                </button>
+              `).join('')}
+            </div>
+
+            <div id="quiz-feedback-${qIdx}" class="hidden rounded-2xl p-4 text-base sm:text-lg font-bold"></div>
+          </div>
+        `;
+      });
+
+      html += `
+          </div>
+          <div id="quiz-complete-banner" class="hidden bg-emerald-50 border-2 border-emerald-300 rounded-3xl p-6 text-center space-y-3">
+            <div class="text-4xl">🏆</div>
+            <h4 class="text-2xl font-black text-emerald-900">太棒了！你成功征服「${escapeHtml(rootObj.rootKey)}」囉！</h4>
+            <p class="text-lg text-emerald-800">已經幫你蓋上過關印章 ✅，可以繼續挑戰下一個字根了！</p>
+            <button onclick="goToNextRoot()" class="mt-2 px-6 py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-lg shadow-md min-h-[52px]">
+              前往下一個字根 →
+            </button>
+          </div>
+        </div>
+      `;
+
+      container.innerHTML = html;
+    }
+
+    function checkQuizAnswer(qIdx, selected, btnEl) {
+      const q = quizQuestions[qIdx];
+      const fb = document.getElementById(`quiz-feedback-${qIdx}`);
+      const card = document.getElementById(`quiz-card-${qIdx}`);
+      fb.classList.remove('hidden');
+
+      if (selected === q.answer) {
+        quizAnswered[qIdx] = true;
+        // 鎖定這題選項並標示綠色
+        document.querySelectorAll(`.quiz-opt-${qIdx}`).forEach(b => {
+          b.disabled = true;
+          b.classList.remove('hover:bg-purple-50', 'hover:border-purple-400');
+          if (b === btnEl) {
+            b.className = `quiz-opt-${qIdx} p-4 rounded-2xl bg-emerald-600 text-white border-2 border-emerald-600 font-black text-lg sm:text-xl min-h-[58px] ${q.type !== 'meaning' ? 'font-en' : ''}`;
+          } else {
+            b.classList.add('opacity-50');
+          }
+        });
+        card.classList.replace('border-slate-200', 'border-emerald-300');
+        fb.className = 'rounded-2xl p-4 text-base sm:text-lg font-bold bg-emerald-100 text-emerald-900 animate-pop';
+        fb.textContent = '🎉 答對了！你超厲害，已經抓到拆解的訣竅囉！';
+
+        speakEnglish(q.wordObj.word);
+
+        const solvedCount = Object.keys(quizAnswered).length;
+        document.getElementById('quiz-score-badge').textContent = `進度：${solvedCount} / ${quizQuestions.length} 題`;
+
+        if (solvedCount === quizQuestions.length) {
+          completedRoots.add(currentRootKey);
+          saveProgress();
+          renderHeaderControls();
+          renderRootNav();
+          document.getElementById('quiz-done-pill').classList.remove('hidden');
+          document.getElementById('quiz-complete-banner').classList.remove('hidden');
+        }
+      } else {
+        // 零挫折引導提示：不扣分、用溫暖黃色提示
+        btnEl.classList.add('bg-amber-50', 'border-amber-400');
+        fb.className = 'rounded-2xl p-4 text-base sm:text-lg font-bold bg-amber-100 text-amber-950 animate-pop';
+        fb.textContent = `💪 差一點點！${q.hint}`;
+      }
+    }
+
+    // =========================================================================
+    // 6. 切換控制
+    // =========================================================================
+    function setGrade(grade) {
+      currentGrade = grade;
+      savePrefs();
+      renderAll();
+    }
+
+    function selectRoot(rootKey) {
+      currentRootKey = rootKey;
+      currentMode = 'learn';
+      renderRootNav();
+      renderMainStage();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function setMode(mode) {
+      currentMode = mode;
+      renderMainStage();
+    }
+
+    function goToNextRoot() {
+      const roots = getGroupedRoots();
+      const idx = roots.findIndex(r => r.rootKey === currentRootKey);
+      const next = roots[(idx + 1) % roots.length];
+      if (next) selectRoot(next.rootKey);
+    }
+
+    // =========================================================================
+    // 7. 家長字庫區：CSV 範本下載與匯入解析
+    // =========================================================================
+    const CSV_HEADERS = [
+      '週次', '字根', '字根意義', '生活鉤子', '單字', 'KK音標', '詞性', '中文意思',
+      '年級(G6或G8)', '是否為神隊友(Y/N)', '字首', '字首意義', '字根拆解',
+      '字根拆解意義', '字尾', '字尾意義', '拼圖記憶口訣', '例句', '例句翻譯'
+    ];
+
+    function openParentModal() {
+      const modal = document.getElementById('parent-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      document.getElementById('import-status').classList.add('hidden');
+    }
+
+    function closeParentModal() {
+      const modal = document.getElementById('parent-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function downloadCsvTemplate(includeCurrentData) {
+      const rows = [CSV_HEADERS];
+      if (includeCurrentData) {
+        for (const w of allWords) {
+          rows.push([
+            w.week, w.rootKey, w.rootMeaning, w.hook, w.word, w.kk, w.pos, w.meaning,
+            w.grade, w.isTeammate ? 'Y' : 'N', w.prefix, w.prefixMeaning,
+            w.rootPart, w.rootPartMeaning, w.suffix, w.suffixMeaning,
+            w.formula, w.example, w.exampleZh
+          ]);
+        }
+      } else {
+        // 附上 1 列填寫示範
+        rows.push([
+          '6', 'rupt', '斷裂、破', '🌋 生活鉤子：火山爆發 erupt 就是能量衝破地面！',
+          'erupt', '/ɪˈrʌpt/', 'v.', '爆發、噴出', 'G8', 'N',
+          'e', '向外（ex 的變化）', 'rupt', '斷裂、破', '', '',
+          '「e (向外)」＋「rupt (破)」→ 衝破出來 → 爆發',
+          'The volcano might erupt at any time.', '這座火山隨時可能爆發。'
+        ]);
+      }
+
+      const csvContent = rows.map(r => r.map(csvEscape).join(',')).join('\r\n');
+      const blob = new Blob(['\uFEFF' + csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = includeCurrentData ? 'magic_roots_export.csv' : 'word_root_template.csv';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    function handleCsvUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        const text = e.target.result;
+        const parsed = parseCsvToWords(text);
+        const statusEl = document.getElementById('import-status');
+        statusEl.classList.remove('hidden');
+
+        if (parsed.length === 0) {
+          statusEl.className = 'rounded-xl p-4 text-base font-bold bg-amber-100 text-amber-900';
+          statusEl.textContent = '⚠️ 沒有讀取到有效的單字資料，請確認檔案是否符合範本欄位格式。';
+          return;
+        }
+
+        const mode = document.querySelector('input[name="import-mode"]:checked').value;
+        if (mode === 'replace') {
+          allWords = parsed;
+        } else {
+          // 依 word + rootKey 去重合併
+          const existingMap = new Map(allWords.map(w => [`${w.rootKey}__${w.word.toLowerCase()}`, w]));
+          for (const item of parsed) {
+            existingMap.set(`${item.rootKey}__${item.word.toLowerCase()}`, item);
+          }
+          allWords = Array.from(existingMap.values());
+        }
+
+        localStorage.setItem(STORAGE_KEY_WORDS, JSON.stringify(allWords));
+        const roots = getGroupedRoots();
+        if (roots.length > 0 && !roots.some(r => r.rootKey === currentRootKey)) {
+          currentRootKey = roots[0].rootKey;
+        }
+        renderAll();
+
+        statusEl.className = 'rounded-xl p-4 text-base font-bold bg-emerald-100 text-emerald-900';
+        statusEl.textContent = `✅ 成功匯入 ${parsed.length} 筆單字！現在共有 ${allWords.length} 筆單字，已儲存於本機。`;
+        event.target.value = '';
+      };
+      reader.readAsText(file, 'UTF-8');
+    }
+
+    function parseCsvToWords(csvText) {
+      const cleanText = csvText.replace(/^\uFEFF/, '');
+      const rows = parseCsvRows(cleanText);
+      if (rows.length < 2) return [];
+
+      const results = [];
+      for (let i = 1; i < rows.length; i++) {
+        const cols = rows[i];
+        if (!cols || cols.length < 8) continue;
+        const word = (cols[4] || '').trim();
+        const rootKey = (cols[1] || '').trim();
+        if (!word || !rootKey) continue;
+
+        results.push({
+          id: `custom-${Date.now()}-${i}`,
+          week: parseInt(cols[0], 10) || 1,
+          rootKey: rootKey,
+          rootMeaning: (cols[2] || '').trim(),
+          hook: (cols[3] || '').trim() || `💡 記住字根 ${rootKey}＝${(cols[2] || '').trim()}`,
+          word: word,
+          kk: (cols[5] || '').trim(),
+          pos: (cols[6] || '').trim() || 'n./v.',
+          meaning: (cols[7] || '').trim(),
+          grade: (cols[8] || '').trim().toUpperCase() === 'G8' ? 'G8' : 'G6',
+          isTeammate: (cols[9] || '').trim().toUpperCase() === 'Y',
+          prefix: (cols[10] || '').trim(),
+          prefixMeaning: (cols[11] || '').trim(),
+          rootPart: (cols[12] || '').trim() || rootKey.split('/')[0].trim(),
+          rootPartMeaning: (cols[13] || '').trim() || (cols[2] || '').trim(),
+          suffix: (cols[14] || '').trim(),
+          suffixMeaning: (cols[15] || '').trim(),
+          formula: (cols[16] || '').trim() || `${rootKey} (${(cols[2] || '').trim()}) → ${(cols[7] || '').trim()}`,
+          example: (cols[17] || '').trim(),
+          exampleZh: (cols[18] || '').trim()
+        });
+      }
+      return results;
+    }
+
+    function parseCsvRows(text) {
+      const rows = [];
+      let row = [];
+      let val = '';
+      let inQuotes = false;
+
+      for (let i = 0; i < text.length; i++) {
+        const ch = text[i];
+        const next = text[i + 1];
+
+        if (inQuotes) {
+          if (ch === '"' && next === '"') {
+            val += '"';
+            i++;
+          } else if (ch === '"') {
+            inQuotes = false;
+          } else {
+            val += ch;
+          }
+        } else {
+          if (ch === '"') {
+            inQuotes = true;
+          } else if (ch === ',') {
+            row.push(val);
+            val = '';
+          } else if (ch === '\r' && next === '\n') {
+            row.push(val);
+            rows.push(row);
+            row = [];
+            val = '';
+            i++;
+          } else if (ch === '\n' || ch === '\r') {
+            row.push(val);
+            rows.push(row);
+            row = [];
+            val = '';
+          } else {
+            val += ch;
+          }
+        }
+      }
+      if (val.length > 0 || row.length > 0) {
+        row.push(val);
+        rows.push(row);
+      }
+      return rows;
+    }
+
+    function resetDefaultWords() {
+      if (!confirm('確定要恢復成系統內建的 10 組核心字根嗎？（您自行匯入的單字將會被清除）')) return;
+      allWords = [...DEFAULT_WORDS];
+      localStorage.setItem(STORAGE_KEY_WORDS, JSON.stringify(allWords));
+      currentRootKey = getGroupedRoots()[0].rootKey;
+      renderAll();
+      closeParentModal();
+    }
+
+    function resetProgress() {
+      if (!confirm('確定要清除所有過關小測驗印章紀錄嗎？')) return;
+      completedRoots = new Set();
+      saveProgress();
+      renderAll();
+      closeParentModal();
+    }
+
+    // =========================================================================
+    // 8. 工具函式
+    // =========================================================================
+    function csvEscape(val) {
+      const str = String(val ?? '');
+      if (str.includes(',') || str.includes('"') || str.includes('\n')) {
+        return `"${str.replace(/"/g, '""')}"`;
+      }
+      return str;
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function escapeJs(str) {
+      return String(str ?? '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+    }
+
+    function shuffleArray(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    async function shareApp() {
+      const url = window.location.href;
+      const title = '字根字首魔法學院｜小六＆國二互動背單字';
+      const text = '推薦這個免費的字根字首互動背單字工具，支援三色拆解、KK音標跟發音練習！';
+
+      if (navigator.share && !url.startsWith('file:')) {
+        try {
+          await navigator.share({ title, text, url });
+          return;
+        } catch {}
+      }
+
+      if (navigator.clipboard && window.isSecureContext) {
+        try {
+          await navigator.clipboard.writeText(url);
+          const label = document.getElementById('share-label');
+          label.textContent = '已複製網址！';
+          setTimeout(() => { label.textContent = '分享'; }, 2000);
+          return;
+        } catch {}
+      }
+
+      prompt('複製下方網址即可分享給親友使用（放到 GitHub Pages 後就是公開網址喔）：', url);
+    }
+
+    // 啟動應用
+    if ('speechSynthesis' in window) {
+      window.speechSynthesis.onvoiceschanged = () => {};
+    }
+    loadState();
+    renderAll();
+  </script>
+</body>
+</html>
