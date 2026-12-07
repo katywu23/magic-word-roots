@@ -1,0 +1,283 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>五種單字遊戲｜字根字首魔法學院</title>
+<style>
+:root{color-scheme:light;--ink:#18263b;--muted:#435775;--brand:#48328c;--line:#cdd7e8;--panel:#fff;--accent:#007052}
+*{box-sizing:border-box}body{margin:0;background:#f1f4ff;color:var(--ink);font-family:"Microsoft JhengHei","Noto Sans TC",sans-serif;line-height:1.55}
+main{margin:auto;padding:1.2rem 1rem 3rem;max-width:920px}header{background:#241a48;padding:1.8rem clamp(1rem,5vw,3rem);border-radius:1.4rem;color:#fff}
+h1,h2,p{margin:0}h1{font-size:clamp(1.65rem,5vw,2.8rem);margin:.2rem 0 .55rem}header a{color:#e9deff}a{color:var(--brand);text-underline-offset:.2em}
+.links{display:flex;flex-wrap:wrap;gap:.5rem 1.4rem}fieldset{display:flex;flex-wrap:wrap;gap:.65rem 1.2rem;align-items:end;border:0;padding:0;margin:1.2rem 0}
+legend,label{font-weight:750}label{display:grid;gap:.2rem}select,button{font:inherit;color:inherit;min-height:46px;border-radius:.65rem}select{background:white;padding:.4rem .7rem;border:1px solid #8698b6}
+button{background:white;border:1px solid var(--line);padding:.55rem .85rem;cursor:pointer;font-weight:750}button:hover:not(:disabled){border-color:var(--brand);background:#f4efff}button:disabled{opacity:.55;cursor:default}
+:focus-visible{outline:3px solid #006a9b;outline-offset:3px}.modes,.options{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:.55rem}
+[aria-pressed="true"],.primary{background:var(--brand);border-color:var(--brand);color:#fff}.primary:hover:not(:disabled),[aria-pressed="true"]:hover:not(:disabled){background:#37266b;color:#fff}
+#stage{margin-top:1rem;padding:clamp(1rem,4vw,2rem);border:1px solid var(--line);border-radius:1.25rem;background:var(--panel)}
+#stage>*+*{margin-top:.8rem}.muted{color:var(--muted)}.prompt{font-size:clamp(1.2rem,4vw,1.65rem);font-weight:750;overflow-wrap:anywhere}.sentence{font-size:1.25rem}
+.pieces,.tiles,.actions{display:flex;gap:.45rem;align-items:center;flex-wrap:wrap}.piece{background:#e8edff;color:#193981;border-radius:.55rem;padding:.25rem .7rem;font-size:1.22rem;font-weight:bold}
+.piece.prefix{background:#e7eaf0;color:#27364b}.piece.suffix{background:#efe6ff;color:#512888}.tiles button{min-width:46px}.slot{display:inline-grid;place-items:center;min-width:1.35rem;min-height:2.05rem;border-bottom:2px solid #8190aa;font-family:monospace;font-size:1.25rem}
+progress{width:100%;height:.8rem;accent-color:var(--accent)}.good,.hint{padding:.65rem .8rem;border-radius:.65rem}.good{background:#dff5eb;color:#07543e}.hint{background:#fff2d5;color:#634600}
+footer{padding-top:1rem}
+</style>
+</head>
+<body>
+<main>
+<header>
+<div class="links"><a href="./">← 回魔法學院</a><a href="word_root_template.csv" download>下載 CSV 題庫</a></div>
+<h1>字根字首遊戲挑戰</h1>
+<p>選年級、週次和玩法。答錯可以看提示，再試一次。</p>
+</header>
+<fieldset>
+<legend>出題範圍</legend>
+<label>年級<select id="grade"><option value="G6">小六基礎班</option><option value="G8">國二會考班</option><option value="all">全部單字</option></select></label>
+<label>週次<select id="week"><option value="all">全部週次</option></select></label>
+<p id="scope" class="muted" aria-live="polite"></p>
+</fieldset>
+<nav id="modes" class="modes" aria-label="選擇遊戲"></nav>
+<section id="stage" aria-label="遊戲題目"></section>
+<footer class="muted">題庫來自第 6～10 週的單字表。每回合最多 5 題，無時間限制。</footer>
+</main>
+<script>
+'use strict';
+const bank = [{"week":6,"root":"rest+room","rootMeaning":"休息＋房間","word":"restroom","kk":"/ˈrɛstˌrum/","meaning":"廁所；洗手間","grade":"G6","ally":"Y","prefix":"","rootPart":"rest + room","suffix":"","mnemonic":"「rest (休息)」＋「room (房間)」→ 讓人暫時休息整理儀容的房間 → 廁所；洗手間","example":"There is a long line for the restroom.","translation":"排隊上洗手間的人很多。"},{"week":6,"root":"check","rootMeaning":"核對、檢查","word":"check","kk":"/tʃɛk/","meaning":"確認；查看","grade":"G6","ally":"Y","prefix":"","rootPart":"check","suffix":"","mnemonic":"「check (檢查、打勾)」→ 逐項核對打勾 → 確認；查看","example":"I will check my notes and let you know.","translation":"我會查看一下我的筆記，再讓你知道。"},{"week":6,"root":"list","rootMeaning":"條列、清單","word":"list","kk":"/lɪst/","meaning":"清單","grade":"G6","ally":"Y","prefix":"","rootPart":"list","suffix":"","mnemonic":"「list (條列)」→ 把項目一條一條列在紙上 → 清單","example":"Rhonda always makes a shopping list before she goes to the supermarket.","translation":"Rhonda 去超市前都會先列好購物清單。"},{"week":6,"root":"hang","rootMeaning":"懸掛、吊著","word":"hang","kk":"/hæŋ/","meaning":"懸掛；吊掛","grade":"G6","ally":"Y","prefix":"","rootPart":"hang","suffix":"","mnemonic":"「hang (懸掛)」→ 把畫或衣服高高吊起來 → 懸掛；吊掛","example":"It takes two people to hang that painting.","translation":"那幅畫需要兩個人才掛得上去。"},{"week":6,"root":"ring","rootMeaning":"鈴響、環形","word":"ring","kk":"/rɪŋ/","meaning":"(鐘、鈴等)響","grade":"G6","ally":"Y","prefix":"","rootPart":"ring","suffix":"","mnemonic":"「ring (鈴響)」→ 鐘聲或電話鈴叮鈴鈴作響 → (鐘、鈴等)響","example":"The alarm clock was ringing, but Wayne didn't hear it.","translation":"鬧鐘在響，可是 Wayne 沒聽到。"},{"week":6,"root":"swer","rootMeaning":"回應、宣誓","word":"answer","kk":"/ˈænsɚ/","meaning":"接聽(電話)；應(門)","grade":"G6","ally":"Y","prefix":"an","rootPart":"swer","suffix":"","mnemonic":"「an (對著)」＋「swer (回應)」→ 對著來電或敲門聲回應 → 接聽(電話)；應(門)","example":"Rita, please answer the door.","translation":"Rita，請應一下門。"},{"week":6,"root":"numer/numb","rootMeaning":"數目、計算","word":"number","kk":"/ˈnʌmbɚ/","meaning":"(電話)號碼","grade":"G6","ally":"Y","prefix":"","rootPart":"numb","suffix":"er","mnemonic":"「numb (數目)」＋「er (名詞)」→ 一串代表身分的數字 → (電話)號碼","example":"You have the wrong number.","translation":"你打錯電話號碼了。"},{"week":6,"root":"miss","rootMeaning":"錯過、沒趕上","word":"miss","kk":"/mɪs/","meaning":"錯過","grade":"G6","ally":"Y","prefix":"","rootPart":"miss","suffix":"","mnemonic":"「miss (錯失)」→ 沒能及時趕上或接到 → 錯過","example":"We woke up too late and missed breakfast.","translation":"我們太晚起床，錯過了早餐。"},{"week":6,"root":"mut","rootMeaning":"靜默、無聲","word":"mute","kk":"/mjut/","meaning":"把……調成靜音","grade":"G8","ally":"N","prefix":"","rootPart":"mut","suffix":"e","mnemonic":"「mut (沉默無聲)」→ 讓手機或喇叭不出聲 → 把……調成靜音","example":"Could you mute your phone while I am studying?","translation":"我讀書的時候你可以把手機調成靜音嗎？"},{"week":7,"root":"countr/contr","rootMeaning":"相對、土地","word":"country","kk":"/ˈkʌntrɪ/","meaning":"國家","grade":"G6","ally":"Y","prefix":"","rootPart":"countr","suffix":"y","mnemonic":"「countr (土地疆域)」＋「y (地方)」→ 擁有固定疆域的地方 → 國家","example":"Lori visited five countries on her trip.","translation":"Lori 這趟旅行造訪了五個國家。"},{"week":7,"root":"head","rootMeaning":"頭、前端","word":"ahead","kk":"/əˈhɛd/","meaning":"提前；往前","grade":"G6","ally":"Y","prefix":"a","rootPart":"head","suffix":"","mnemonic":"「a (朝向)」＋「head (頭／前端)」→ 朝最前面移動 → 提前；往前","example":"Jason moved the meeting a week ahead.","translation":"Jason 把會議提前一週。"},{"week":7,"root":"set","rootMeaning":"放置、沉降","word":"set","kk":"/sɛt/","meaning":"(日、月等)落下","grade":"G6","ally":"Y","prefix":"","rootPart":"set","suffix":"","mnemonic":"「set (沉降)」→ 太陽或月亮緩緩往地平線沉下去 → (日、月等)落下","example":"The moon sets in the west every day.","translation":"月亮每天從西邊落下。"},{"week":7,"root":"pleas","rootMeaning":"取悅、愉快","word":"pleasant","kk":"/ˈplɛzn̩t/","meaning":"舒適的；令人愉快的","grade":"G6","ally":"Y","prefix":"","rootPart":"pleas","suffix":"ant","mnemonic":"「pleas (使愉快)」＋「ant (……的)」→ 讓人感到開心舒暢的 → 舒適的；令人愉快的","example":"It is pleasant here in the mornings.","translation":"這裡的早晨舒適怡人。"},{"week":7,"root":"dit/dat","rootMeaning":"給予、傳遞","word":"tradition","kk":"/trəˈdɪʃən/","meaning":"傳統","grade":"G8","ally":"N","prefix":"tra","rootPart":"dit","suffix":"ion","mnemonic":"「tra (跨越世代)」＋「dit (傳遞)」＋「ion (名詞)」→ 跨世代交接流傳下來的習慣 → 傳統","example":"Eating mooncakes is an important tradition during the Mid-Autumn Festival.","translation":"在中秋節吃月餅是一項重要的傳統。"},{"week":7,"root":"day+light","rootMeaning":"白天＋光線","word":"daylight","kk":"/ˈdeˌlaɪt/","meaning":"白晝；日光","grade":"G8","ally":"N","prefix":"","rootPart":"day + light","suffix":"","mnemonic":"「day (白天)」＋「light (光線)」→ 白天自然的光亮 → 白晝；日光","example":"Moving the clocks ahead gave people more daylight in the evening.","translation":"把時鐘調快讓人們在傍晚有更多日光時間。"},{"week":7,"root":"main","rootMeaning":"大、主要","word":"main","kk":"/men/","meaning":"主要的","grade":"G6","ally":"Y","prefix":"","rootPart":"main","suffix":"","mnemonic":"「main (核心、重大)」→ 佔最核心地位的 → 主要的","example":"What is the main idea of this story?","translation":"這個故事的主旨是什麼？"},{"week":7,"root":"soci","rootMeaning":"同伴、社會","word":"social","kk":"/ˈsoʃəl/","meaning":"社交的","grade":"G8","ally":"Y","prefix":"","rootPart":"soci","suffix":"al","mnemonic":"「soci (同伴群體)」＋「al (……的)」→ 跟人群同伴交流互動的 → 社交的","example":"You need good social skills for this job.","translation":"這份工作需要良好的社交技能。"},{"week":7,"root":"peri","rootMeaning":"嘗試、經歷","word":"experience","kk":"/ɪkˈspɪrɪəns/","meaning":"經歷；體驗","grade":"G6","ally":"Y","prefix":"ex","rootPart":"peri","suffix":"ence","mnemonic":"「ex (徹底)」＋「peri (嘗試)」＋「ence (名詞)」→ 親身徹底嘗試後留下的記憶 → 經歷；體驗","example":"That was a wonderful experience for the kids.","translation":"對孩子們來說，那是個很棒的體驗。"},{"week":7,"root":"staur","rootMeaning":"恢復、補充","word":"restaurant","kk":"/ˈrɛstərənt/","meaning":"餐廳","grade":"G6","ally":"Y","prefix":"re","rootPart":"staur","suffix":"ant","mnemonic":"「re (再次)」＋「staur (恢復元氣)」＋「ant (場所)」→ 吃頓好料讓人恢復元氣的地方 → 餐廳","example":"This is my first time at an Italian restaurant.","translation":"這是我第一次來義式餐廳。"},{"week":7,"root":"gather","rootMeaning":"聚集、收集","word":"gather","kk":"/ˈgæðɚ/","meaning":"聚集；集合","grade":"G8","ally":"N","prefix":"","rootPart":"gather","suffix":"","mnemonic":"「gather (together 聯想：一起)」→ 大家從四面八方走到一起 → 聚集；集合","example":"The family likes to gather for dinner on weekends.","translation":"這家人喜歡在週末聚在一起吃晚餐。"},{"week":7,"root":"cult","rootMeaning":"耕作、培養","word":"cultural","kk":"/ˈkʌltʃərəl/","meaning":"文化的","grade":"G8","ally":"N","prefix":"","rootPart":"cult","suffix":"ural","mnemonic":"「cult (培育、文化)」＋「ural (……的)」→ 與人類培育出的文明習俗相關的 → 文化的","example":"Visiting the old town was a rich cultural experience.","translation":"造訪這座古城是一場豐富的文化體驗。"},{"week":7,"root":"lax","rootMeaning":"鬆弛、放鬆","word":"relax","kk":"/rɪˈlæks/","meaning":"放鬆","grade":"G8","ally":"N","prefix":"re","rootPart":"lax","suffix":"","mnemonic":"「re (重新)」＋「lax (鬆開)」→ 把緊繃的心情重新鬆開 → 放鬆","example":"Listening to soft music helps me relax after school.","translation":"放學後聽輕音樂能幫助我放鬆。"},{"week":8,"root":"shape","rootMeaning":"形狀、塑造","word":"shape","kk":"/ʃep/","meaning":"形狀","grade":"G6","ally":"Y","prefix":"","rootPart":"shape","suffix":"","mnemonic":"「shape (外形輪廓)」→ 物體呈現出來幾何外貌 → 形狀","example":"The cookies have different shapes.","translation":"這些餅乾的形狀都不一樣。"},{"week":8,"root":"low/laud","rootMeaning":"准許、認可","word":"allow","kk":"/əˈlaʊ/","meaning":"讓；使得以","grade":"G6","ally":"Y","prefix":"al","rootPart":"low","suffix":"","mnemonic":"「al (加強)」＋「low (認可准許)」→ 給予許可而使事情得以發生 → 讓；使得以","example":"This method allows me to save time.","translation":"這個方法讓我可以節省時間。"},{"week":8,"root":"hide","rootMeaning":"隱藏、遮蔽","word":"hide","kk":"/haɪd/","meaning":"藏；遮","grade":"G6","ally":"Y","prefix":"","rootPart":"hide","suffix":"","mnemonic":"「hide (藏起來)」→ 遮住不讓別人看到 → 藏；遮","example":"I used a ruler to hide my answers.","translation":"我用一把尺遮住我的答案。"},{"week":8,"root":"fort","rootMeaning":"強壯、力量","word":"comfortable","kk":"/ˈkʌmfɚtəbḷ/","meaning":"舒服的；自在的","grade":"G6","ally":"Y","prefix":"com","rootPart":"fort","suffix":"able","mnemonic":"「com (完全)」＋「fort (力量安慰)」＋「able (……的)」→ 身心獲得安撫支持的 → 舒服的；自在的","example":"Are you comfortable around strangers?","translation":"你在陌生人旁邊自在嗎？"},{"week":8,"root":"ident","rootMeaning":"相同、本身","word":"identity","kk":"/aɪˈdɛntətɪ/","meaning":"身分","grade":"G8","ally":"N","prefix":"","rootPart":"ident","suffix":"ity","mnemonic":"「ident (同一、本人)」＋「ity (性質)」→ 證明你是獨一無二本人的特質 → 身分","example":"Some costumes let us hide our faces and identities.","translation":"有些服裝能讓我們隱藏自己的臉孔與身分。"},{"week":8,"root":"self","rootMeaning":"自己、自我","word":"self","kk":"/sɛlf/","meaning":"自我","grade":"G8","ally":"N","prefix":"","rootPart":"self","suffix":"","mnemonic":"「self (自己)」→ 內心真實的自己 → 自我","example":"Costumes can sometimes help us show our true selves.","translation":"服裝有時能幫助我們展現真實的自我。"},{"week":8,"root":"hero","rootMeaning":"英雄","word":"superhero","kk":"/ˌsupɚˈhɪro/","meaning":"超級英雄","grade":"G8","ally":"N","prefix":"super","rootPart":"hero","suffix":"","mnemonic":"「super (超級)」＋「hero (英雄)」→ 超越凡人的救世英雄 → 超級英雄","example":"Many kids love to dress up as superheroes on Halloween.","translation":"許多小孩喜歡在萬聖節打扮成超級英雄。"},{"week":8,"root":"foc","rootMeaning":"爐火、中心點","word":"focus","kk":"/ˈfokəs/","meaning":"焦點；專注力","grade":"G8","ally":"N","prefix":"","rootPart":"foc","suffix":"us","mnemonic":"「foc (中心點)」→ 所有目光與注意力集中的地方 → 焦點；專注力","example":"He wants all the focus to be on him at the party.","translation":"他希望派對上所有的焦點都在他身上。"},{"week":9,"root":"mov+theat","rootMeaning":"移動＋觀看場所","word":"movie theater","kk":"/ˈmuvɪ ˈθiətɚ/","meaning":"電影院","grade":"G6","ally":"Y","prefix":"","rootPart":"mov + theat","suffix":"ie / er","mnemonic":"「movie (動態電影)」＋「theater (劇場)」→ 專門放映電影的劇場 → 電影院","example":"What is playing at the movie theater?","translation":"那間電影院正在播放什麼影片？"},{"week":9,"root":"truck","rootMeaning":"輪子、載重車","word":"truck","kk":"/trʌk/","meaning":"卡車；貨車","grade":"G6","ally":"Y","prefix":"","rootPart":"truck","suffix":"","mnemonic":"「truck (載重車)」→ 專門載運大型貨物的車子 → 卡車；貨車","example":"We used Mack's truck to move the sofa.","translation":"我們用 Mack 的貨車搬沙發。"},{"week":9,"root":"vis","rootMeaning":"看、視覺","word":"television","kk":"/ˈtɛləˌvɪʒən/","meaning":"電視","grade":"G6","ally":"Y","prefix":"tele","rootPart":"vis","suffix":"ion","mnemonic":"「tele (遠距離)」＋「vis (看)」＋「ion (名詞)」→ 能看到遠方傳來影像的機器 → 電視","example":"How big is the screen on the television?","translation":"那台電視的螢幕有多大？"},{"week":9,"root":"nat","rootMeaning":"出生、天生","word":"nature","kk":"/ˈnetʃɚ/","meaning":"自然(環境)","grade":"G6","ally":"Y","prefix":"","rootPart":"nat","suffix":"ure","mnemonic":"「nat (天生誕生)」＋「ure (狀態)」→ 大地原本天然生成的環境 → 自然(環境)","example":"Adele loves to take photos of nature.","translation":"Adele 很愛拍自然風景照。"},{"week":9,"root":"ject","rootMeaning":"投擲、拋出","word":"project","kk":"/ˈprɑdʒɛkt/","meaning":"計畫；專案","grade":"G8","ally":"N","prefix":"pro","rootPart":"ject","suffix":"","mnemonic":"「pro (向前)」＋「ject (投出)」→ 往前推出執行的構想藍圖 → 計畫；專案","example":"The Formosa 3D Project brings movies to remote schools.","translation":"美力台灣 3D 計畫把電影帶進偏鄉學校。"},{"week":9,"root":"maz","rootMeaning":"迷宮、驚奇","word":"amazing","kk":"/əˈmezɪŋ/","meaning":"很棒的；美好的","grade":"G8","ally":"N","prefix":"a","rootPart":"maz","suffix":"ing","mnemonic":"「a (使……)」＋「maz (驚奇)」＋「ing (令人……的)」→ 令人驚豔讚嘆的 → 很棒的；美好的","example":"Taiwan has many amazing people and places.","translation":"台灣有許多很棒的人與地方。"},{"week":9,"root":"beau","rootMeaning":"美麗、美好","word":"beauty","kk":"/ˈbjutɪ/","meaning":"美麗(的人事物)","grade":"G8","ally":"N","prefix":"","rootPart":"beau","suffix":"ty","mnemonic":"「beau (美麗)」＋「ty (名詞性質)」→ 事物展現出的美好樣貌 → 美麗(的人事物)","example":"The movie opened our eyes to the beauty of Taiwan.","translation":"這部電影讓我們看見了台灣之美。"},{"week":9,"root":"vis","rootMeaning":"看、探望","word":"visit","kk":"/ˈvɪzɪt/","meaning":"參觀；拜訪","grade":"G6","ally":"Y","prefix":"","rootPart":"vis","suffix":"it","mnemonic":"「vis (看)」＋「it (走去)」→ 走過去看看某地或某人 → 參觀；拜訪","example":"We wanted to visit that museum, but it was closed.","translation":"我們想要參觀那間博物館，但它沒開。"},{"week":9,"root":"dream","rootMeaning":"夢境、理想","word":"dream","kk":"/drim/","meaning":"作夢；夢想","grade":"G6","ally":"Y","prefix":"","rootPart":"dream","suffix":"","mnemonic":"「dream (夢)」→ 心中不斷描繪的美好願景 → 作夢；夢想","example":"I dream of becoming a doctor.","translation":"我夢想成為醫生。"},{"week":9,"root":"fut","rootMeaning":"將要成為","word":"future","kk":"/ˈfjutʃɚ/","meaning":"未來","grade":"G6","ally":"Y","prefix":"","rootPart":"fut","suffix":"ure","mnemonic":"「fut (將要成為)」＋「ure (名詞)」→ 即將到來的時光 → 未來","example":"Sally is going to have an exciting future.","translation":"Sally 的未來精彩可期。"},{"week":9,"root":"mat/mater","rootMeaning":"本質、重要事物","word":"matter","kk":"/ˈmætɚ/","meaning":"要緊；有關係","grade":"G6","ally":"Y","prefix":"","rootPart":"mat","suffix":"ter","mnemonic":"「mat (核心本質)」→ 關乎核心、非常重要的事 → 要緊；有關係","example":"Your age doesn't matter to me.","translation":"你的年齡對我來說不重要。"},{"week":9,"root":"home+town","rootMeaning":"家＋城鎮","word":"hometown","kk":"/ˈhomˈtaʊn/","meaning":"家鄉","grade":"G8","ally":"N","prefix":"","rootPart":"home + town","suffix":"","mnemonic":"「home (家)」＋「town (城鎮)」→ 自己出生長大的城鎮 → 家鄉","example":"The students want to give back to their hometowns.","translation":"這些學生想要回饋自己的家鄉。"},{"week":9,"root":"goal","rootMeaning":"終點、球門","word":"goal","kk":"/gol/","meaning":"目標","grade":"G8","ally":"N","prefix":"","rootPart":"goal","suffix":"","mnemonic":"「goal (球門／終點)」→ 瞄準並努力達成的終點 → 目標","example":"Our goal is to help more children learn happily.","translation":"我們的目標是幫助更多孩子快樂學習。"},{"week":9,"root":"mot","rootMeaning":"移動","word":"remote","kk":"/rɪˈmot/","meaning":"遙遠的；偏僻的","grade":"G8","ally":"N","prefix":"re","rootPart":"mot","suffix":"e","mnemonic":"「re (往後離開)」＋「mot (移動)」→ 移到離市中心很遠的地方 → 遙遠的；偏僻的","example":"They drove a truck to visit students in remote areas.","translation":"他們開著貨車去拜訪偏遠地區的學生。"},{"week":10,"root":"vid","rootMeaning":"看、視覺","word":"video","kk":"/ˈvɪdɪˌo/","meaning":"影片","grade":"G6","ally":"Y","prefix":"","rootPart":"vid","suffix":"eo","mnemonic":"「vid (看)」＋「eo (影像)」→ 給人觀看的動態影像 → 影片","example":"Margaret likes to watch cooking videos.","translation":"Margaret 喜歡看烹飪影片。"},{"week":10,"root":"whole","rootMeaning":"完整、全部","word":"whole","kk":"/hol/","meaning":"整個的；全部的","grade":"G6","ally":"Y","prefix":"","rootPart":"whole","suffix":"","mnemonic":"「whole (完整全部)」→ 沒有缺漏、完完整整的 → 整個的；全部的","example":"Max can eat a whole pizza by himself.","translation":"Max 可以自己吃完一整個披薩。"},{"week":10,"root":"act","rootMeaning":"做、行動","word":"action","kk":"/ˈækʃən/","meaning":"動作場面","grade":"G6","ally":"Y","prefix":"","rootPart":"act","suffix":"ion","mnemonic":"「act (行動)」＋「ion (名詞)」→ 充滿移動與打鬥的動態情節 → 動作場面","example":"The action in that movie was too crazy to believe.","translation":"那部電影的動作場面誇張到令人難以置信。"},{"week":10,"root":"strang/extr","rootMeaning":"外來的、陌生","word":"strange","kk":"/strendʒ/","meaning":"奇怪的","grade":"G6","ally":"Y","prefix":"","rootPart":"strang","suffix":"e","mnemonic":"「strang (外來陌生)」→ 異於平常讓人摸不著頭緒的 → 奇怪的","example":"I saw a strange animal in the yard.","translation":"我看到院子裡有一隻奇怪的動物。"},{"week":10,"root":"od/hod","rootMeaning":"路、進入","word":"episode","kk":"/ˈɛpəˌsod/","meaning":"(一)集","grade":"G8","ally":"N","prefix":"epi","rootPart":"sod","suffix":"e","mnemonic":"「epi (附加於其間)」＋「sod (進入段落)」→ 影集中一段一段播出的章節 → (一)集","example":"Each episode of the micro-drama is only two minutes long.","translation":"這部微短劇每一集只有兩分鐘長。"},{"week":10,"root":"vert","rootMeaning":"轉向、方向","word":"vertical","kk":"/ˈvɝtɪkḷ/","meaning":"直式的；垂直的","grade":"G8","ally":"N","prefix":"","rootPart":"vert","suffix":"ical","mnemonic":"「vert (指向頭頂頂點)」＋「ical (……的)」→ 由上往下筆直站立的 → 直式的；垂直的","example":"Vertical videos are very easy to watch on smartphones.","translation":"直式影片在智慧型手機上非常方便觀看。"},{"week":10,"root":"end","rootMeaning":"結束、末端","word":"ending","kk":"/ˈɛndɪŋ/","meaning":"結局；結尾","grade":"G8","ally":"N","prefix":"","rootPart":"end","suffix":"ing","mnemonic":"「end (結束)」＋「ing (名詞)」→ 故事或電影最後收尾的段落 → 結局；結尾","example":"That movie had a surprising ending.","translation":"那部電影有個出人意料的結局。"},{"week":10,"root":"gin","rootMeaning":"張開、開端","word":"begin","kk":"/bɪˈgɪn/","meaning":"開始","grade":"G6","ally":"Y","prefix":"be","rootPart":"gin","suffix":"","mnemonic":"「be (使……)」＋「gin (打開)」→ 打開序幕動起來 → 開始","example":"When did that tradition begin?","translation":"那項傳統始於何時？"},{"week":10,"root":"busi/busy","rootMeaning":"忙碌的","word":"business","kk":"/ˈbɪznɪs/","meaning":"公司；企業","grade":"G6","ally":"Y","prefix":"","rootPart":"busi","suffix":"ness","mnemonic":"「busi (忙碌)」＋「ness (事務)」→ 忙於買賣交易的商業機構 → 公司；企業","example":"Many businesses shut down because of COVID-19.","translation":"許多商家因為新冠疫情而停業。"},{"week":10,"root":"mod","rootMeaning":"方式、當下","word":"modern","kk":"/ˈmɑdɚn/","meaning":"現代的","grade":"G6","ally":"Y","prefix":"","rootPart":"mod","suffix":"ern","mnemonic":"「mod (當下潮流)」＋「ern (……的)」→ 屬於當代新式風格的 → 現代的","example":"The city has a lot of modern buildings.","translation":"這座城市有許多現代建築。"},{"week":10,"root":"lang/ling","rootMeaning":"舌頭、言語","word":"language","kk":"/ˈlæŋgwɪdʒ/","meaning":"語言","grade":"G6","ally":"Y","prefix":"","rootPart":"lang","suffix":"uage","mnemonic":"「lang (舌頭說話)」＋「uage (集合)」→ 人類用口語溝通的完整系統 → 語言","example":"Greg just signed up for a language class.","translation":"Greg 剛報名了一門語言課程。"}];
+const modes = [["meaning","🧩","詞素解碼","看字首、字根或字尾，選出中文意思。"],["audio","🎧","聲音追蹤","播放英文發音，找出聽到的單字。"],["reverse","🔎","中文尋寶","看中文線索，選出對應的英文單字。"],["sentence","📖","句子補給站","讀句子和中文翻譯，選字填空。"],["spell","🧱","字母拼圖","依中文線索，按順序拼出英文單字。"]];
+const stage = document.getElementById('stage');
+const grade = document.getElementById('grade');
+const week = document.getElementById('week');
+const nav = document.getElementById('modes');
+const scope = document.getElementById('scope');
+let state;
+let mode = 'meaning';
+
+function append(parent, tag, value, className) {
+  const node = document.createElement(tag);
+  if (value) node.textContent = value;
+  if (className) node.className = className;
+  parent.append(node);
+  return node;
+}
+
+function button(parent, label, onClick, className) {
+  const node = append(parent, 'button', label, className);
+  node.type = 'button';
+  node.addEventListener('click', onClick);
+  return node;
+}
+
+function shuffle(list, random = Math.random) {
+  const copy = [...list];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
+
+function eligible(gradeLevel) {
+  if (gradeLevel === 'all') return bank;
+  if (gradeLevel === 'G6') return bank.filter(w => w.grade === 'G6');
+  return bank.filter(w => w.grade === 'G8' || w.ally === 'Y');
+}
+
+function blanks(word) {
+  const literal = word.word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const pattern = new RegExp('\\b' + literal + '\\b', 'gi');
+  const result = word.example.replace(pattern, '＿＿＿');
+  return result !== word.example ? result : '';
+}
+
+function getQuestions(game, words, choices) {
+  const available = game === 'sentence' ? words.filter(w => blanks(w)) : words;
+  return shuffle(available).slice(0, 5).map(w => {
+    const answer = game === 'meaning' ? w.meaning : w.word;
+    const wrong = choices
+      .filter(other => other.word !== w.word && other.meaning !== w.meaning)
+      .map(other => game === 'meaning' ? other.meaning : other.word);
+    return {word:w, answer, options:shuffle([answer, ...shuffle([...new Set(wrong)]).slice(0, 2)])};
+  });
+}
+
+function start(nextMode, focus = false) {
+  mode = nextMode;
+  const choices = eligible(grade.value);
+  const words = choices.filter(w => week.value === 'all' || w.week === Number(week.value));
+  scope.textContent = '共 ' + words.length + ' 筆單字';
+  const canListen = 'speechSynthesis' in window && 'SpeechSynthesisUtterance' in window;
+  nav.replaceChildren();
+  modes.forEach(([id, icon, label]) => {
+    const item = button(nav, icon + ' ' + label, () => start(id, true));
+    item.setAttribute('aria-pressed', String(id === mode));
+  });
+  state = {questions:getQuestions(mode, words, choices), index:0, solved:false, selected:[], letters:[]};
+  if (mode === 'audio' && !canListen) {
+    stage.replaceChildren();
+    const title = append(stage, 'h2', '聲音追蹤');
+    append(stage, 'p', '此瀏覽器無法播放英文朗讀，請選擇其他遊戲。');
+    if (focus) focusHeading(title);
+    return;
+  }
+  renderRound(focus);
+}
+
+function focusHeading(title) {
+  title.tabIndex = -1;
+  title.focus();
+}
+
+function renderRound(focus) {
+  stage.replaceChildren();
+  const [,icon,label,description] = modes.find(item => item[0] === mode);
+  const title = append(stage, 'h2', icon + ' ' + label);
+  if (focus) focusHeading(title);
+  append(stage, 'p', description, 'muted');
+
+  const total = state.questions.length;
+  const item = state.questions[state.index];
+  if (!total) {
+    append(stage, 'p', '這個範圍沒有可出的題目，請切換年級或週次。');
+    return;
+  }
+  if (!item) {
+    append(stage, 'p', '過關！你已完成 ' + total + ' 題。', 'good');
+    button(stage, '再玩一次', () => start(mode, true), 'primary');
+    return;
+  }
+  const w = item.word;
+  const n = state.index + 1;
+  const progress = append(stage, 'progress');
+  progress.max = total;
+  progress.value = state.index;
+  progress.setAttribute('aria-label', '本回合已完成題數');
+  state.progress = progress;
+  append(stage, 'p', '第 ' + n + ' 題／共 ' + total + ' 題', 'muted');
+
+  if (mode === 'meaning') {
+    const prompt = append(stage, 'p', w.word, 'prompt');
+    prompt.lang = 'en';
+    const pieces = append(stage, 'div', '', 'pieces');
+    for (const [type,value] of [['prefix',w.prefix],['root',w.rootPart || w.root],['suffix',w.suffix]]) {
+      if (value) append(pieces, 'span', value, 'piece ' + type).lang = 'en';
+    }
+  }
+  if (mode === 'audio') {
+    button(stage, '🔊 播放發音', () => {
+      const speech = new SpeechSynthesisUtterance(w.word);
+      speech.lang = 'en-US';
+      speech.rate = 0.8;
+      speech.onerror = event => {
+        if (event.error !== 'canceled' && event.error !== 'interrupted') {
+          message.textContent = '暫時無法播放。可以參考 KK 音標 ' + w.kk + '，或切換遊戲。';
+          message.className = 'hint';
+        }
+      };
+      window.speechSynthesis.cancel();
+      window.speechSynthesis.speak(speech);
+    }, 'primary');
+  }
+  if (mode === 'reverse' || mode === 'spell') append(stage, 'p', w.meaning, 'prompt');
+  if (mode === 'sentence') {
+    append(stage, 'p', blanks(w), 'sentence').lang = 'en';
+    append(stage, 'p', w.translation, 'muted');
+  }
+
+  const controls = append(stage, 'div', '', mode === 'spell' ? '' : 'options');
+  const message = append(stage, 'p');
+  message.setAttribute('role', 'status');
+  const actions = append(stage, 'div', '', 'actions');
+  const next = button(actions, n === total ? '看結果' : '下一題 →', () => {
+    state.index++;
+    state.solved = false;
+    renderRound(true);
+  }, 'primary');
+  next.hidden = true;
+
+  function respond(correct) {
+    if (!correct) {
+      const hints = {
+        meaning:w.mnemonic,
+        audio:'中文意思是「' + w.meaning + '」，KK 音標是 ' + w.kk + '。',
+        reverse:'開頭是「' + w.word[0] + '」，字根是「' + w.root + '」。',
+        sentence:'這個空格的字以「' + w.word[0] + '」開頭。',
+        spell:'第一個字母是「' + w.word[0].toUpperCase() + '」，再看看剩下的字母。'
+      };
+      message.textContent = '再試一次。' + hints[mode];
+      message.className = 'hint';
+      return;
+    }
+    state.solved = true;
+    progress.value = n;
+    controls.querySelectorAll('button').forEach(option => { option.disabled = true; });
+    message.textContent = '答對了！' + w.word + '　' + w.meaning;
+    message.className = 'good';
+    next.hidden = false;
+    next.focus();
+  }
+
+  if (mode === 'spell') {
+    renderTiles(controls, w.word, respond);
+  } else {
+    item.options.forEach(value => {
+      const option = button(controls, value, () => respond(value === item.answer));
+      if (mode !== 'meaning') option.lang = 'en';
+    });
+  }
+}
+
+function renderTiles(container, answer, respond) {
+  const target = [...answer.toLowerCase()];
+  const letters = target.filter(char => char !== ' ');
+  state.letters = shuffle(letters);
+  if (letters.join('') === state.letters.join('') && new Set(letters).size > 1) {
+    state.letters.reverse();
+    if (letters.join('') === state.letters.join('')) state.letters.push(state.letters.shift());
+  }
+  state.selected = [];
+  const slots = append(container, 'div', '', 'tiles');
+  const tiles = append(container, 'div', '', 'tiles');
+  tiles.style.margin = '.75rem 0';
+  const tools = append(container, 'div', '', 'actions');
+  const undo = button(tools, '退回一格', () => { state.selected.pop(); refresh(); });
+  const check = button(tools, '檢查拼字', () => {
+    respond(state.selected.map(i => state.letters[i]).join('') === letters.join(''));
+  }, 'primary');
+  const tileButtons = state.letters.map((char,i) => {
+    const tile = button(tiles, char, () => {
+      state.selected.push(i);
+      refresh();
+      (tileButtons.find(item => !item.disabled) || check).focus();
+    });
+    tile.lang = 'en';
+    return tile;
+  });
+
+  function refresh() {
+    slots.replaceChildren();
+    let position = 0;
+    target.forEach(char => {
+      if (char === ' ') {
+        append(slots, 'span', ' ');
+      } else {
+        const value = state.letters[state.selected[position++]];
+        const slot = append(slots, 'span', value || ' ', 'slot');
+        slot.setAttribute('aria-label', value || '空格');
+      }
+    });
+    tileButtons.forEach((tile, i) => {tile.disabled = state.selected.includes(i);});
+    undo.disabled = state.selected.length === 0;
+    check.disabled = state.selected.length !== letters.length;
+  }
+  refresh();
+}
+
+for (const value of [...new Set(bank.map(w => w.week))]) {
+  const option = append(week, 'option', '第 ' + value + ' 週');
+  option.value = value;
+}
+grade.addEventListener('change', () => start(mode));
+week.addEventListener('change', () => start(mode));
+start(mode);
+</script>
+</body>
+</html>
